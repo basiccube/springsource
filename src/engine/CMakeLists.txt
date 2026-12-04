@@ -1,0 +1,420 @@
+add_custom_target(engine_buildnum_touch
+    COMMAND ${CMAKE_COMMAND} -E touch_nocreate ${CMAKE_CURRENT_SOURCE_DIR}/buildnum.cpp
+)
+
+include_directories(.)
+include_directories(audio)
+include_directories(audio/private)
+include_directories(audio/private/snd_op_sys)
+include_directories(audio/public)
+
+add_subdirectory(voice_codecs)
+
+add_compile_definitions(
+	ENGINE_DLL
+	USE_CONVARS
+	VOICE_OVER_IP
+	BUMPMAP
+	BINK_VIDEO
+	PROTECTED_THINGS_ENABLE
+	USE_BREAKPAD_HANDLER
+	VERSION_SAFE_STEAM_API_INTERFACES
+	KSDATAFORMAT_SUBTYPE_PCM_STRUCT
+	__USEA3D
+	_ADD_EAX_
+	fopen=dont_use_fopen
+	PORTAL2
+	PORTAL2_PUZZLEMAKER
+)
+
+set(CLIENT_SRC
+	client_pch.cpp
+	cl_rcon.cpp
+	rpt_engine.cpp
+	cl_steamauth.cpp
+	clientframe.cpp
+	decal_clip.cpp
+	demofile.cpp
+	demobuffer.cpp
+	DevShotGenerator.cpp
+	OcclusionSystem.cpp
+	tmessage.cpp
+	r_efx.cpp
+	view.cpp
+	baseclient.cpp
+	baseclientstate.cpp
+	cbenchmark.cpp
+	cdll_engine_int.cpp
+	cl_main.cpp
+	cl_demo.cpp
+	cl_demoaction.cpp
+	cl_demoaction_types.cpp
+	cl_demoactioneditors.cpp
+	cl_demoactionmanager.cpp
+	cl_demoeditorpanel.cpp
+	cl_demosmootherpanel.cpp
+	cl_demouipanel.cpp
+	cl_foguipanel.cpp
+	cl_txviewpanel.cpp
+	cl_entityreport.cpp
+	cl_ents_parse.cpp
+	cl_localnetworkbackdoor.cpp
+	cl_parse_event.cpp
+	cl_pluginhelpers.cpp
+	cl_pred.cpp
+	cl_splitscreen.cpp
+	cl_texturelistpanel.cpp
+	client.cpp
+	colorcorrectionpanel.cpp
+	console.cpp
+	render_pch.cpp
+	buildcubemaps.cpp
+	buildmodelforworld.cpp
+	debug_leafvis.cpp
+	debugoverlay.cpp
+	decals.cpp
+	disp.cpp
+	disp_interface.cpp
+	disp_mapload.cpp
+	gl_draw.cpp
+	gl_rsurf.cpp
+	brushbatchrender.cpp
+	gl_shader.cpp
+	gl_drawlights.cpp
+	gl_lightmap.cpp
+	gl_matsysiface.cpp
+	gl_rlight.cpp
+	gl_rmain.cpp
+	gl_rmisc.cpp
+	gl_screen.cpp
+	gl_warp.cpp
+	l_studio.cpp
+	matsys_interface.cpp
+	modelloader.cpp
+	overlay.cpp
+	r_areaportal.cpp
+	r_decal.cpp
+	r_linefile.cpp
+	shadowmgr.cpp
+)
+
+set(SERVER_SRC
+	server_pch.cpp
+	sv_ipratelimit.cpp
+	sv_rcon.cpp
+	sv_steamauth.cpp
+	sv_uploaddata.cpp
+	sv_uploadgamestats.cpp
+	sv_main.cpp
+	sv_client.cpp
+	sv_ents_write.cpp
+	sv_filter.cpp
+	sv_framesnapshot.cpp
+	sv_log.cpp
+	sv_master.cpp
+	sv_packedentities.cpp
+	sv_plugin.cpp
+	sv_precache.cpp
+	sv_redirect.cpp
+	sv_remoteaccess.cpp
+	vengineserver_impl.cpp
+)
+
+set(MAIN_SRC
+	baseautocompletefilelist.cpp
+	baseserver.cpp
+	bitbuf_errorhandler.cpp
+	blackbox.cpp
+	${ENGINE_INCLUDE_DIR}/blockingudpsocket.cpp
+	${ENGINE_INCLUDE_DIR}/BSPTreeData.cpp
+	${ENGINE_INCLUDE_DIR}/builddisp.cpp
+	buildnum.cpp
+	changeframelist.cpp
+	checksum_engine.cpp
+	clockdriftmgr.cpp
+	cl_bounded_cvars.cpp
+	cmd.cpp
+	cmodel.cpp
+	cmodel_bsp.cpp
+	cmodel_disp.cpp
+	${ENGINE_INCLUDE_DIR}/CollisionUtils.cpp
+	common.cpp
+	${ENGINE_INCLUDE_DIR}/crtmemdebug.cpp
+	cvar.cpp
+	${ENGINE_INCLUDE_DIR}/disp_common.cpp
+	disp_defs.cpp
+	disp_helpers.cpp
+	${ENGINE_INCLUDE_DIR}/disp_powerinfo.cpp
+	${ENGINE_INCLUDE_DIR}/DispColl_Common.cpp
+	DownloadListGenerator.cpp
+	downloadthread.cpp
+	dt.cpp
+	dt_common_eng.cpp
+	dt_encode.cpp
+	dt_instrumentation.cpp
+	dt_instrumentation_server.cpp
+	dt_localtransfer.cpp
+	${ENGINE_INCLUDE_DIR}/dt_recv.cpp
+	dt_recv_decoder.cpp
+	dt_recv_eng.cpp
+	${ENGINE_INCLUDE_DIR}/dt_send.cpp
+	dt_send_eng.cpp
+	dt_stack.cpp
+	dt_test.cpp
+	${ENGINE_INCLUDE_DIR}/dt_utlvector_common.cpp
+	${ENGINE_INCLUDE_DIR}/dt_utlvector_recv.cpp
+	${ENGINE_INCLUDE_DIR}/dt_utlvector_send.cpp
+	enginesingleuserfilter.cpp
+	EngineStats.cpp
+	enginethreads.cpp
+	enginetrace.cpp
+	FileSystem_Engine.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_helpers.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_init.cpp
+	filetransfermgr.cpp
+	GameEventManager.cpp
+	GameEventManagerOld.cpp
+	gameeventtransmitter.cpp
+	gametrace_engine.cpp
+	hltvclient.cpp
+	hltvclientstate.cpp
+	hltvdemo.cpp
+	hltvserver.cpp
+	hltvtest.cpp
+	host.cpp
+	host_cmd.cpp
+	host_listmaps.cpp
+	host_phonehome.cpp
+	host_state.cpp
+	imagepacker.cpp
+	initmathlib.cpp
+	${ENGINE_SRC_DIR}/common/language.cpp
+	LocalNetworkBackdoor.cpp
+	LoadScreenUpdate.cpp
+	${ENGINE_INCLUDE_DIR}/lumpfiles.cpp
+	MapReslistGenerator.cpp
+	MaterialProxyFactory.cpp
+	mem_fgets.cpp
+	mod_vis.cpp
+	ModelInfo.cpp
+	netconsole.cpp
+	net_chan.cpp
+	net_support.cpp
+	net_synctags.cpp
+	net_ws.cpp
+	net_ws_queued_packet_sender.cpp
+	net_steamsocketmgr.cpp
+	${ENGINE_SRC_DIR}/common/netmessages.cpp
+	${ENGINE_SRC_DIR}/common/steamid.cpp
+	NetworkStringTable.cpp
+	NetworkStringTableItem.cpp
+	NetworkStringTableServer.cpp
+	${ENGINE_INCLUDE_DIR}/networkvar.cpp
+	packed_entity.cpp
+	pure_server.cpp
+	pr_edict.cpp
+	precache.cpp
+	quakedef.cpp
+	randomstream.cpp
+	${ENGINE_SRC_DIR}/common/randoverride.cpp
+	${ENGINE_INCLUDE_DIR}/registry.cpp
+	replay.cpp
+	replayclient.cpp
+	replayhistorymanager.cpp
+	replaydemo.cpp
+	replayserver.cpp
+	${ENGINE_INCLUDE_DIR}/sentence.cpp
+	singleplayersharedmemory.cpp
+	sound_shared.cpp
+	spatialpartition.cpp
+	staticpropmgr.cpp
+	${ENGINE_INCLUDE_DIR}/studio.cpp
+	sv_master_legacy.cpp
+	sys_dll.cpp
+	sys_dll2.cpp
+	sys_engine.cpp
+	sys_mainwind.cpp
+	testscriptmgr.cpp
+	traceinit.cpp
+	${ENGINE_INCLUDE_DIR}/vallocator.cpp
+	voiceserver_impl.cpp
+	vprof_engine.cpp
+	vprof_record.cpp
+	world.cpp
+	${ENGINE_INCLUDE_DIR}/XZip.cpp
+	${ENGINE_INCLUDE_DIR}/XUnzip.cpp
+	zone.cpp
+	bugreporter.cpp
+	cheatcodes.cpp
+	download.cpp
+	${ENGINE_INCLUDE_DIR}/Editor_SendCommand.cpp
+	host_saverestore.cpp
+	keys.cpp
+	lightcache.cpp
+	NetworkStringTableClient.cpp
+	saverestore_filesystem_passthrough.cpp
+	saverestore_filesystem.cpp
+	${ENGINE_INCLUDE_DIR}/ScratchPad3D.cpp
+	servermsghandler.cpp
+	sys_getmodes.cpp
+	vgui_askconnectpanel.cpp
+	vgui_watermark.cpp
+	xboxsystem.cpp
+	${ENGINE_SRC_DIR}/common/SourceAppInfo.cpp
+	paint.cpp
+	${ENGINE_INCLUDE_DIR}/phonemeconverter.cpp
+	${ENGINE_OVERRIDE}
+)
+
+if (NOT WIN32)
+	list(APPEND MAIN_SRC
+		sys_linuxwind.cpp
+	)
+endif()
+
+set(AUDIO_SRC
+	snd_io.cpp
+	EngineSoundServer.cpp
+	EngineSoundClient.cpp
+	EngSoundService.cpp
+	
+	audio/private/voice_wavefile.cpp
+	audio/private/MPAFile.cpp
+	audio/private/MPAHeader.cpp
+	audio/audio_pch.cpp
+	
+	# Common
+	audio/private/vox.cpp
+	audio/private/snd_dev_common.cpp
+	audio/private/snd_dma.cpp
+	audio/private/snd_mixgroups.cpp
+	audio/private/snd_dsp.cpp
+	audio/private/snd_mix.cpp
+	
+	audio/private/snd_op_sys/sos_system.cpp
+	audio/private/snd_op_sys/sos_entry_match_system.cpp
+	audio/private/snd_op_sys/sos_op.cpp
+	audio/private/snd_op_sys/sos_op_block_entry.cpp
+	audio/private/snd_op_sys/sos_op_convar.cpp
+	audio/private/snd_op_sys/sos_op_dashboard.cpp
+	audio/private/snd_op_sys/sos_op_delta.cpp
+	audio/private/snd_op_sys/sos_op_distant_dsp.cpp
+	audio/private/snd_op_sys/sos_op_entry_time.cpp
+	audio/private/snd_op_sys/sos_op_entity_info.cpp
+	audio/private/snd_op_sys/sos_op_falloff.cpp
+	audio/private/snd_op_sys/sos_op_filters.cpp
+	audio/private/snd_op_sys/sos_op_iterate_merge_speakers.cpp
+	audio/private/snd_op_sys/sos_op_map_name.cpp
+	audio/private/snd_op_sys/sos_op_math.cpp
+	audio/private/snd_op_sys/sos_op_mixer.cpp
+	audio/private/snd_op_sys/sos_op_mixlayer.cpp
+	audio/private/snd_op_sys/sos_op_occlusion.cpp
+	audio/private/snd_op_sys/sos_op_opvar.cpp
+	audio/private/snd_op_sys/sos_op_output.cpp
+	audio/private/snd_op_sys/sos_op_platform.cpp
+	audio/private/snd_op_sys/sos_op_player_info.cpp
+	audio/private/snd_op_sys/sos_op_pos_vec8.cpp
+	audio/private/snd_op_sys/sos_op_source_info.cpp
+	audio/private/snd_op_sys/sos_op_spatialize.cpp
+	audio/private/snd_op_sys/sos_op_start_entry.cpp
+	audio/private/snd_op_sys/sos_op_stop_entry.cpp
+	audio/private/snd_op_sys/sos_op_sys_time.cpp
+	audio/private/snd_op_sys/sos_op_tracks.cpp
+	audio/private/snd_op_sys/sos_op_util.cpp
+	
+	audio/private/snd_sentence_mixer.cpp
+	audio/private/snd_wave_data.cpp
+	audio/private/snd_wave_mixer.cpp
+	audio/private/snd_wave_mixer_adpcm.cpp
+	audio/private/snd_wave_source.cpp
+	audio/private/snd_wave_temp.cpp
+	audio/private/snd_win.cpp
+	
+	audio/private/vbrheader.cpp
+	audio/private/voice_gain.cpp
+	audio/private/voice.cpp
+	audio/private/voice_sound_engine_interface.cpp
+	
+	# Win32
+	audio/private/snd_mp3_source.cpp
+	audio/private/snd_wave_mixer_mp3.cpp
+	audio/private/snd_stubs.cpp
+)
+
+if (WIN32)
+	list(APPEND AUDIO_SRC
+		audio/private/windows_audio.cpp
+		audio/private/snd_dev_direct.cpp
+		audio/private/snd_dev_wave.cpp
+		audio/private/voice_mixer_controls.cpp
+		audio/private/voice_record_dsound.cpp
+	)
+else()
+	list(APPEND AUDIO_SRC
+		audio/private/snd_posix.cpp
+	)
+endif()
+
+set(VGUI_PANELS_SRC
+	${ENGINE_INCLUDE_DIR}/vgui_controls/vgui_controls.cpp
+	${ENGINE_SRC_DIR}/common/vgui/vgui_basebudgetpanel.cpp
+	${ENGINE_SRC_DIR}/common/vgui/vgui_budgetbargraphpanel.cpp
+	${ENGINE_SRC_DIR}/common/vgui/vgui_budgethistorypanel.cpp
+	${ENGINE_SRC_DIR}/common/vgui/vgui_budgetpanelshared.cpp
+	
+	perfuipanel.cpp
+	vgui_basepanel.cpp
+	vgui_baseui_interface.cpp
+	vgui_budgetpanel.cpp
+	vgui_DebugSystemPanel.cpp
+	vgui_drawtreepanel.cpp
+	vgui_helpers.cpp
+	vgui_texturebudgetpanel.cpp
+	vgui_vprofgraphpanel.cpp
+	vgui_vprofpanel.cpp
+)
+
+set(TOOL_FW_SRC
+	enginetool.cpp
+	toolframework.cpp
+)
+
+set(ENGINE_LIBRARIES
+	appframework
+	bitmap
+	bzip2
+	dmxloader
+	jpeglib
+	mathlib
+	matsys_controls
+	steam_api
+	tier3
+	tier2
+	videocfg
+	vgui_controls
+	vtf
+)
+
+if (WIN32)
+	list(APPEND ENGINE_LIBRARIES
+		dsound
+		dxguid
+		rpcrt4
+		iphlpapi
+		imm32
+		wininet
+		winmm
+	)
+endif()
+
+add_library(engine SHARED
+	${CLIENT_SRC}
+	${SERVER_SRC}
+	${MAIN_SRC}
+	${AUDIO_SRC}
+	${VGUI_PANELS_SRC}
+	${TOOL_FW_SRC}
+)
+
+add_dependencies(engine engine_buildnum_touch)
+target_link_libraries(engine ${ENGINE_LIBRARIES})

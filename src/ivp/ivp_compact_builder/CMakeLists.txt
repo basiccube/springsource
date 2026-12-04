@@ -1,0 +1,41 @@
+include_directories(.)
+
+set(IVP_COMPACT_BUILDER_SRC
+	ivp_compact_ledge_gen.cxx
+	ivp_compact_modify.cxx
+	ivp_compact_recursive.cxx
+	ivp_convex_decompositor.cxx
+	ivp_halfspacesoup.cxx
+	ivp_i_fpoint_vhash.cxx
+	ivp_i_point_vhash.cxx
+	ivp_object_polygon_tetra.cxx
+	ivp_rot_inertia_solver.cxx
+	ivp_surbuild_halfspacesoup.cxx
+	ivp_surbuild_ledge_soup.cxx
+	ivp_surbuild_pointsoup.cxx
+	ivp_surbuild_polygon_convex.cxx
+	ivp_surbuild_polyhdrn_cncv.cxx
+	ivp_templates_intern.cxx
+	ivp_tetra_intrude.cxx
+	ivv_cluster_min_hash.cxx
+)
+
+set(IVP_QHULL_SRC
+	qhull.cxx
+	qhull_geom.cxx
+	qhull_geom2.cxx
+	qhull_global.cxx
+	qhull_io.cxx
+	qhull_mem.cxx
+	qhull_merge.cxx
+	qhull_poly.cxx
+	qhull_poly2.cxx
+	qhull_qset.cxx
+	qhull_stat.cxx
+	qhull_user.cxx
+)
+
+add_library(ivp_compact_builder
+	${IVP_COMPACT_BUILDER_SRC}
+	${IVP_QHULL_SRC}
+)

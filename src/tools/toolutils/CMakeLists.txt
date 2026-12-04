@@ -1,0 +1,20 @@
+add_library(toolutils
+	attributeelementchoicelist.cpp
+	basepropertiescontainer.cpp
+	basestatusbar.cpp
+	BaseToolSystem.cpp
+	ConsolePage.cpp
+	miniviewport.cpp
+	recentfilelist.cpp
+	savewindowpositions.cpp
+	ScriptEditorPanel.cpp
+	tool_main.cpp
+	tooleditmenubutton.cpp
+	ToolFileMenuButton.cpp
+	ToolHelpMenuButton.cpp
+	toolmenubar.cpp
+	ToolMenuButton.cpp
+	ToolSwitchMenuButton.cpp
+	ToolUI.cpp
+	vgui_tools.cpp
+)

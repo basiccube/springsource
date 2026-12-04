@@ -1,0 +1,54 @@
+include_directories(
+	${ENGINE_SRC_DIR}/ivp/ivp_intern
+	${ENGINE_SRC_DIR}/ivp/ivp_collision
+	${ENGINE_SRC_DIR}/ivp/ivp_controller
+	${ENGINE_SRC_DIR}/ivp/ivp_compact_builder
+	${ENGINE_SRC_DIR}/ivp/ivp_physics
+	${ENGINE_SRC_DIR}/ivp/ivp_surface_manager
+	${ENGINE_SRC_DIR}/ivp/ivp_utility
+	${ENGINE_SRC_DIR}/ivp/havana
+	${ENGINE_SRC_DIR}/ivp/havana/havok
+)
+
+add_compile_definitions(
+	VPHYSICS_EXPORTS
+	HAVANA_CONSTRAINTS
+	HAVOK_MOPP
+)
+
+add_library(vphysics SHARED
+	stdafx.cpp
+	convert.cpp
+	${ENGINE_INCLUDE_DIR}/collisionutils.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_helpers.cpp
+	ledgewriter.cpp
+	main.cpp
+	physics_airboat.cpp
+	physics_collide.cpp
+	physics_constraint.cpp
+	physics_controller_raycast_vehicle.cpp
+	physics_environment.cpp
+	physics_fluid.cpp
+	physics_friction.cpp
+	physics_material.cpp
+	physics_motioncontroller.cpp
+	physics_object.cpp
+	physics_shadow.cpp
+	physics_spring.cpp
+	physics_vehicle.cpp
+	physics_virtualmesh.cpp
+	trace.cpp
+	vcollide_parse.cpp
+	vphysics_saverestore.cpp
+	${ENGINE_OVERRIDE}
+)
+
+target_link_libraries(vphysics
+	havana_constraints
+	hk_base
+	hk_math
+	ivp_compact_builder
+	ivp_physics
+	mathlib
+	tier2
+)

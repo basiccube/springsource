@@ -1,0 +1,10 @@
+include_directories(ivp_collision)
+include_directories(ivp_controller)
+include_directories(ivp_intern)
+include_directories(ivp_physics)
+include_directories(ivp_surface_manager)
+include_directories(ivp_utility)
+
+add_subdirectory(ivp_physics)
+add_subdirectory(ivp_compact_builder)
+add_subdirectory(havana)

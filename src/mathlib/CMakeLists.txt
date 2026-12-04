@@ -1,0 +1,35 @@
+add_compile_definitions(MATHLIB_LIB)
+
+include_directories(${ENGINE_INCLUDE_DIR}/mathlib)
+
+add_library(mathlib
+	expressioncalculator.cpp
+	color_conversion.cpp
+	cholesky.cpp
+	halton.cpp
+	lightdesc.cpp
+	mathlib_base.cpp
+	powsse.cpp
+	sparse_convolution_noise.cpp
+	sseconst.cpp
+	sse.cpp
+	ssenoise.cpp
+	anorms.cpp
+	bumpvects.cpp
+	IceKey.cpp
+	kdop.cpp
+	imagequant.cpp
+	spherical.cpp
+	polyhedron.cpp
+	quantize.cpp
+	randsse.cpp
+	simdvectormatrix.cpp
+	vmatrix.cpp
+	almostequal.cpp
+	simplex.cpp
+	eigen.cpp
+	box_buoyancy.cpp
+	camera.cpp
+	planefit.cpp
+	polygon.cpp
+)

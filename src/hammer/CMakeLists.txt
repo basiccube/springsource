@@ -1,0 +1,325 @@
+add_compile_definitions(
+	VALVE
+	PROTECTED_THINGS_DISABLE
+	VERSION_SAFE_STEAM_API_INTERFACES
+	NO_MEMOVERRIDE_NEW_DELETE
+)
+
+include_directories(
+	.
+	${ENGINE_SRC_DIR}/engine
+	${ENGINE_SRC_DIR}/game/shared
+	${ENGINE_UTILS_INCLUDE_DIR}
+	#${ENGINE_SRC_DIR}/hammer_qt5
+)
+
+set(MAIN_SRC
+	hammer.cpp
+	hammer.rc
+	${ENGINE_INCLUDE_DIR}/builddisp.cpp
+	BuildNum.cpp
+	Camera.cpp
+	${ENGINE_INCLUDE_DIR}/ChunkFile.cpp
+	${ENGINE_INCLUDE_DIR}/CollisionUtils.cpp
+	${ENGINE_SRC_DIR}/common/ConfigManager.cpp
+	${ENGINE_SRC_DIR}/common/SourceAppInfo.cpp
+	${ENGINE_INCLUDE_DIR}/disp_common.cpp
+	${ENGINE_INCLUDE_DIR}/disp_powerinfo.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_helpers.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_init.cpp
+	hammer_mathlib.cpp
+	${ENGINE_INCLUDE_DIR}/KeyFrame/keyframe.cpp
+	${ENGINE_INCLUDE_DIR}/rope_physics.cpp
+	SaveInfo.cpp
+	${ENGINE_INCLUDE_DIR}/simple_physics.cpp
+	${ENGINE_INCLUDE_DIR}/studio.cpp
+	${ENGINE_INCLUDE_DIR}/vgui_controls/vgui_controls.cpp
+	ViewerSettings.cpp
+	${ENGINE_OVERRIDE}
+	AnchorMgr.cpp
+	Axes2.cpp
+	BoundBox.cpp
+	Brushops.cpp
+	bsplighting.cpp
+	bsplightingthread.cpp
+	ChildFrm.cpp
+	clipcode.cpp
+	Clock.cpp
+	cmdsyncmesh.cpp
+	CreateArch.cpp
+	CullTreeNode.cpp
+	DetailObjects.cpp
+	DispManager.cpp
+	DispMapImageFilter.cpp
+	DispPaint.cpp
+	DispSew.cpp
+	DispShore.cpp
+	DispSubdiv.cpp
+	DynamicDialogWnd.cpp
+	EditGameClass.cpp
+	EditGameConfigs.cpp
+	EntityConnection.cpp
+	events.cpp
+	FileChangeWatcher.cpp
+	FilteredComboBox.cpp
+	gameconfig.cpp
+	gamepalette.cpp
+	Gizmo.cpp
+	gridnav.cpp
+	HammerScene.cpp
+	HammerVGui.cpp
+	HelperFactory.cpp
+	History.cpp
+	IconComboBox.cpp
+	${ENGINE_INCLUDE_DIR}/interpolatortypes.cpp
+	Keyboard.cpp
+	ListBoxEx.cpp
+	LoadSave_MAP.cpp
+	LoadSave_RMF.cpp
+	lpreview_thread.cpp
+	lprvwindow.cpp
+	MainFrm.cpp
+	MakePrefabLibrary.cpp
+	manifest.cpp
+	manifestdialog.cpp
+	Mapdoc.cpp
+	MapPath.cpp
+	MapView.cpp
+	MapView2D.cpp
+	mapview2dbase.cpp
+	MapView3D.cpp
+	mapviewlogical.cpp
+	materialproxyfactory_wc.cpp
+	MDIClientWnd.cpp
+	MessageWnd.cpp
+	misc.cpp
+	ModelBrowser.cpp
+	particlebrowser.cpp
+	Noise.cpp
+	ObjectBar.cpp
+	Options.cpp
+	osver.cpp
+	Prefab3D.cpp
+	Prefabs.cpp
+	Render.cpp
+	Render2D.cpp
+	Render3DMS.cpp
+	RenderUtils.cpp
+	RichEditCtrlEx.cpp
+	RunCommands.cpp
+	RunMap.cpp
+	ScenePreviewDlg.cpp
+	Selection.cpp
+	SoundBrowser.cpp
+	soundsystem.cpp
+	splash.cpp
+	Sprite.cpp
+	SSolid.cpp
+	${ENGINE_UTILS_INCLUDE_DIR}/scriplib.cpp
+	${ENGINE_SRC_DIR}/common/vmfentitysupport.cpp
+	${ENGINE_SRC_DIR}/common/vmfmeshdatasupport.cpp
+	StockSolids.cpp
+	StudioModel.cpp
+	TargetNameCombo.cpp
+	TextureBox.cpp
+	TextureConverter.cpp
+	TextureWindow.cpp
+	TitleWnd.cpp
+	treelist.cpp
+	VGuiWnd.cpp
+	VisGroup.cpp
+	StdAfx.cpp
+)
+
+set(MAPCLASSES_SRC
+	MapAlignedBox.cpp
+	MapAnimator.cpp
+	MapAxisHandle.cpp
+	Mapclass.cpp
+	mapcylinder.cpp
+	MapDecal.cpp
+	MapDisp.cpp
+	MapEntity.cpp
+	MapFace.cpp
+	MapFrustum.cpp
+	MapGroup.cpp
+	MapHelper.cpp
+	mapinstance.cpp
+	MapKeyFrame.cpp
+	MapLight.cpp
+	MapLightCone.cpp
+	MapLine.cpp
+	maplineoccluder.cpp
+	mapoccluder.cpp
+	MapOverlay.cpp
+	mapoverlaytrans.cpp
+	mapplayerhullhandle.cpp
+	MapPoint.cpp
+	MapPointHandle.cpp
+	MapQuadBounds.cpp
+	MapSideList.cpp
+	MapSolid.cpp
+	MapSphere.cpp
+	MapSprite.cpp
+	MapStudioModel.cpp
+	mapsweptplayerhull.cpp
+	mapviewer.cpp
+	MapWorld.cpp
+)
+
+set(FOUNDRY_SRC
+	foundrytool.cpp
+	${ENGINE_INCLUDE_DIR}/registry.cpp
+)
+
+set(TOOLS_SRC
+	Box3D.cpp
+	Tool3D.cpp
+	ToolAxisHandle.cpp
+	ToolBase.cpp
+	ToolBlock.cpp
+	ToolCamera.cpp
+	ToolClipper.cpp
+	ToolCordon.cpp
+	ToolDecal.cpp
+	ToolDisplace.cpp
+	ToolEntity.cpp
+	ToolMagnify.cpp
+	ToolManager.cpp
+	ToolMaterial.cpp
+	ToolMorph.cpp
+	ToolOverlay.cpp
+	ToolPickAngles.cpp
+	ToolPickEntity.cpp
+	ToolPickFace.cpp
+	ToolPointHandle.cpp
+	ToolSelection.cpp
+	ToolSphere.cpp
+	toolsprinkle.cpp
+	toolswepthull.cpp
+)
+
+set(MATSYS_SRC
+	DummyTexture.cpp
+	Material.cpp
+	Texture.cpp
+	TextureSystem.cpp
+	WADTexture.cpp
+)
+
+set(SHELL_SRC
+	Shell.cpp
+	ShellMessageWnd.cpp
+)
+
+set(CONTROLS_SRC
+	autoselcombo.cpp
+	anglebox.cpp
+	cordonlist.cpp
+	grouplist.cpp
+)
+
+set(DIALOGS_SRC
+	ArchDlg.cpp
+	dialogwithcheckbox.cpp
+	DispDlg.cpp
+	dlglistmanage.cpp
+	EditGroups.cpp
+	EditPathDlg.cpp
+	EditPathNodeDlg.cpp
+	EditPrefabDlg.cpp
+	EntityHelpDlg.cpp
+	EntityReportDlg.cpp
+	entitysprinkledlg.cpp
+	FaceEdit_DispPage.cpp
+	FaceEdit_MaterialPage.cpp
+	FaceEditSheet.cpp
+	FilterControl.cpp
+	GotoBrushDlg.cpp
+	hammerbar.cpp
+	MapAnimationDlg.cpp
+	MapCheckDlg.cpp
+	MapDiffDlg.cpp
+	MapErrorsDlg.cpp
+	MapInfoDlg.cpp
+	materialdlg.cpp
+	NewDocType.cpp
+	NewKeyValue.cpp
+	NewVisGroupDlg.cpp
+	ObjectProperties.cpp
+	ObjectPage.cpp
+	OP_Entity.cpp
+	OP_Flags.cpp
+	OP_Groups.cpp
+	OP_Input.cpp
+	OP_Model.cpp
+	OP_Output.cpp
+	OPTBuild.cpp
+	OPTConfigs.cpp
+	OPTGeneral.cpp
+	OptionProperties.cpp
+	OPTTextures.cpp
+	OPTView2D.cpp
+	OPTView3D.cpp
+	PasteSpecialDlg.cpp
+	PrefabsDlg.cpp
+	ProgDlg.cpp
+	ReplaceTexDlg.cpp
+	RunMapCfgDlg.cpp
+	RunMapExpertDlg.cpp
+	ScaleVerticesDlg.cpp
+	sculptoptions.cpp
+	SearchReplaceDlg.cpp
+	SelectEntityDlg.cpp
+	SelectModeDlgBar.cpp
+	StrDlg.cpp
+	syncfiledialog.cpp
+	TextureBar.cpp
+	texturebrowser.cpp
+	TorusDlg.cpp
+	TransformDlg.cpp
+	versioncontroldialog.cpp
+	fadedlg.cpp
+)
+
+add_library(hammer_dll SHARED
+	${MAIN_SRC}
+	${MAPCLASSES_SRC}
+	${FOUNDRY_SRC}
+	${TOOLS_SRC}
+	${MATSYS_SRC}
+	${SHELL_SRC}
+	${CONTROLS_SRC}
+	${DIALOGS_SRC}
+)
+
+target_link_libraries(hammer_dll
+	#hammer_qt5
+	bitmap
+	bonesetup
+	choreoobjects
+	datamodel
+	dme_controls
+	dmserializers
+	dmxloader
+	fgdlib
+	fowlib
+	jpeglib
+	mathlib
+	matsys_controls
+	movieobjects
+	particles
+	raytrace
+	steam_api
+	tier3
+	tier2
+	toolutils
+	vgui_controls
+)
+
+if (WIN32)
+	target_link_libraries(hammer_dll
+		winmm
+		rpcrt4
+	)
+endif()

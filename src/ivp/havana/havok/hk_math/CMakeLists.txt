@@ -1,0 +1,33 @@
+add_library(hk_math
+	lcp/lcp_solver.cpp
+	incr_lu/incr_lu.cpp
+	gauss_elimination/gauss_elimination.cpp
+	quaternion/quaternion.cpp
+	quaternion/quaternion.inl
+	quaternion/quaternion_util.cpp
+	vector3/vector3.cpp
+	vector3/vector3.inl
+	vector3/vector3_util.cpp
+	vector3/vector3_util.inl
+	vector_fpu/vector_fpu.inl
+	dense_vector.inl
+	densematrix.cpp
+	densematrix.inl
+	densematrix_util.cpp
+	densematrix_util.inl
+	eulerangles.cpp
+	math.cpp
+	math.inl
+	matrix3.cpp
+	matrix3.inl
+	odesolve.cpp
+	plane.cpp
+	plane.inl
+	qtransform.inl
+	ray.inl
+	rotation.cpp
+	rotation.inl
+	transform.cpp
+	transform.inl
+	vector4.inl
+)

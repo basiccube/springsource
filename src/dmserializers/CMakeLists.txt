@@ -1,0 +1,22 @@
+add_compile_definitions(DMSERIALIZERS_LIB)
+
+add_library(dmserializers
+	dmebaseimporter.cpp
+	dmserializers.cpp
+	importactbusy.cpp
+	importcommentary.cpp
+	importkeyvaluebase.cpp
+	importmks.cpp
+	importsfmv1.cpp
+	importsfmv2.cpp
+	importsfmv3.cpp
+	importsfmv4.cpp
+	importsfmv5.cpp
+	importsfmv6.cpp
+	importsfmv7.cpp
+	importsfmv8.cpp
+	importsfmv9.cpp
+	importtex.cpp
+	importvmf.cpp
+	importvmt.cpp
+)

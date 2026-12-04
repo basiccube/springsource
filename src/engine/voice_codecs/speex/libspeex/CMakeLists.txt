@@ -1,0 +1,31 @@
+add_library(speex
+	bits.c
+	cb_search.c
+	exc_5_64_table.c
+	exc_5_256_table.c
+	exc_8_128_table.c
+	exc_10_16_table.c
+	exc_10_32_table.c
+	exc_20_32_table.c
+	filters.c
+	gain_table.c
+	gain_table_lbr.c
+	hexc_10_32_table.c
+	hexc_table.c
+	high_lsp_tables.c
+	lpc.c
+	lsp.c
+	lsp_tables_nb.c
+	ltp.c
+	math_approx.c
+	misc.c
+	modes.c
+	nb_celp.c
+	quant_lsp.c
+	sb_celp.c
+	speex_callbacks.c
+	speex_header.c
+	stereo.c
+	vbr.c
+	vq.c
+)

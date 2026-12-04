@@ -1,0 +1,40 @@
+{
+  "version": "0.2.1",
+  "defaults": {},
+  "configurations": [
+    {
+      "type": "native",
+      "name": "Run Engine",
+      "project": "CMakeLists.txt",
+      "projectTarget": "portal2.exe (bld\\portal2.exe)",
+      "args": [
+        "-windowed",
+        "-w 1366",
+        "-h 768"
+      ]
+    },
+    {
+      "type": "native",
+      "name": "Run Engine (Dev)",
+      "project": "CMakeLists.txt",
+      "projectTarget": "portal2.exe (bld\\portal2.exe)",
+      "args": [
+        "-windowed",
+        "-w 1366",
+        "-h 768",
+        "-dev",
+        "-console"
+      ]
+    },
+    {
+      "type": "native",
+      "name": "Run Dedicated Server",
+      "project": "CMakeLists.txt",
+      "projectTarget": "srcds.exe (bld\\srcds.exe)",
+      "args": [
+        "-dev",
+        "-console"
+      ]
+    }
+  ]
+}

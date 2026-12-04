@@ -1,0 +1,112 @@
+# Portal base code
+
+set(SERVER_PORTAL_BASE_DEFINES
+	PORTAL
+	USES_SAVERESTORE
+)
+
+set(SERVER_PORTAL_BASE_INCLUDES
+	hl2
+	episodic
+	portal
+	${SHARED_DIR}/hl2
+	${SHARED_DIR}/portal
+	${SHARED_DIR}/multiplayer
+)
+
+set(SERVER_PORTAL_BASE_SRC
+	${SERVER_BASE_SRC}
+	ai_eventresponse.cpp
+	ai_relationship.cpp
+	base_gameinterface.cpp
+	basegrenade_concussion.cpp
+	basegrenade_contact.cpp
+	basegrenade_timed.cpp
+	hl2/basehlcombatweapon.cpp
+	${SHARED_DIR}/hl2/basehlcombatweapon_shared.cpp
+	hl2/func_monitor.cpp
+	hl2/grenade_beam.cpp
+	hl2/grenade_frag.cpp
+	grenadethrown.cpp
+	h_cycler.cpp
+	logic_achievement.cpp
+	monstermaker.cpp
+	team_spawnpoint.cpp
+	vehicle_choreo_generic.cpp
+	
+	# HL2 DLL
+	hl2/ai_behavior_actbusy.cpp
+	hl2/ai_behavior_functank.cpp
+	hl2/antlion_dust.cpp
+	hl2/ar2_explosion.cpp
+	hl2/cbasespriteprojectile.cpp
+	hl2/citadel_effects.cpp
+	hl2/env_speaker.cpp
+	hl2/func_recharge.cpp
+	hl2/func_tank.cpp
+	hl2/hl2_eventlog.cpp
+	${SHARED_DIR}/hl2/hl2_gamerules.cpp
+	hl2/hl2_triggers.cpp
+	hl2/hl_playermove.cpp
+	hl2/item_suit.cpp
+	hl2/monster_dummy.cpp
+	hl2/npc_enemyfinder.cpp
+	npc_talker.cpp
+	hl2/npc_turret_floor.cpp
+	hl2/npc_bullseye.cpp
+	hl2/prop_combine_ball.cpp
+	hl2/script_intro.cpp
+	${SHARED_DIR}/script_intro_shared.cpp
+	hl2/vehicle_viewcontroller.cpp
+	weapon_cubemap.cpp
+	
+	# Portal
+	${SHARED_DIR}/portal/portal_weapon_parse.cpp
+	portal/cbaseanimatingprojectile.cpp
+	portal/env_lightrail_endpoint.cpp
+	portal/env_portal_credits.cpp
+	portal/env_portal_path_track.cpp
+	portal/func_noportal_volume.cpp
+	portal/func_portal_bumper.cpp
+	portal/func_portal_detector.cpp
+	portal/func_portal_orientation.cpp
+	${SHARED_DIR}/multiplayer/multiplayer_animstate.cpp
+	portal/neurotoxin_countdown.cpp
+	portal/npc_portal_turret_floor.cpp
+	portal/npc_rocket_turret.cpp
+	portal/npc_security_camera.cpp
+	portal/physicsclonearea.cpp
+	portal/physicsshadowclone.cpp
+	portal/portal_base2d.cpp
+	${SHARED_DIR}/portal/portal_base2d_shared.cpp
+	${SHARED_DIR}/portal/portal_collideable_enumerator.cpp
+	${SHARED_DIR}/portal/portal_gamemovement.cpp
+	portal/portal_gamestats.cpp
+	${SHARED_DIR}/portal/portal_gamestats_shared.cpp
+	portal/portal_physics_collisionevent.cpp
+	${SHARED_DIR}/portal/portal_placement.cpp
+	portal/portal_player.cpp
+	${SHARED_DIR}/portal/portal_player_shared.cpp
+	${SHARED_DIR}/portal/portal_playeranimstate.cpp
+	${SHARED_DIR}/portal/portal_shareddefs.cpp
+	${SHARED_DIR}/portal/portal_usermessages.cpp
+	${SHARED_DIR}/portal/portal_util_shared.cpp
+	${SHARED_DIR}/portal/portalsimulation.cpp
+	portal/prop_energy_ball.cpp
+	portal/prop_glados_core.cpp
+	portal/prop_mirror.cpp
+	portal/prop_portal.cpp
+	portal/prop_portal_stats_display.cpp
+	portal/pvs_extender.cpp
+	${SHARED_DIR}/portal/prop_portal_shared.cpp
+	portal/prop_telescopic_arm.cpp
+	${SHARED_DIR}/portal/staticcollisionpolyhedroncache.cpp
+	portal/trigger_portal_cleanser.cpp
+	
+	# Weapons
+	portal/weapon_physcannon.cpp
+	${SHARED_DIR}/portal/weapon_portalbase.cpp
+	${SHARED_DIR}/portal/weapon_portalbasecombatweapon.cpp
+	portal/weapon_portalgun.cpp
+	${SHARED_DIR}/portal/weapon_portalgun_shared.cpp
+)

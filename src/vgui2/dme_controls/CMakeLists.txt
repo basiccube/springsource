@@ -1,0 +1,60 @@
+add_compile_definitions(DMECONTROLS_LIB)
+
+add_library(dme_controls
+	AssetBuilder.cpp
+	attributeassetpickerpanel.cpp
+	AttributeBasePickerPanel.cpp
+	AttributeBoolChoicePanel.cpp
+	attributebooleanpanel.cpp
+	AttributeColorPickerPanel.cpp
+	attributedetailtypepickerpanel.cpp
+	AttributeElementPanel.cpp
+	AttributeElementPickerPanel.cpp
+	AttributeFilePickerPanel.cpp
+	AttributeIntChoicePanel.cpp
+	AttributeInterpolatorChoicePanel.cpp
+	AttributeMDLPickerPanel.cpp
+	AttributeSequencePickerPanel.cpp
+	attributeshaderpickerpanel.cpp
+	attributesheetsequencepickerpanel.cpp
+	AttributeSoundPickerPanel.cpp
+	AttributeStringChoicePanel.cpp
+	attributesurfacepropertypickerpanel.cpp
+	AttributeTextEntry.cpp
+	AttributeTextPanel.cpp
+	AttributeWidgetFactory.cpp
+	BaseAttributeChoicePanel.cpp
+	BaseAttributeDoubleChoicePanel.cpp
+	BaseAttributePanel.cpp
+	ChannelGraphPanel.cpp
+	dmecombinationsystemeditorpanel.cpp
+	dmecontrols.cpp
+	dmedageditpanel.cpp
+	dmedagrenderpanel.cpp
+	dmelogeditpanel.cpp
+	dmemdlpanel.cpp
+	dmepanel.cpp
+	dmepicker.cpp
+	dmepresetgroupeditorpanel.cpp
+	DmeSourceDCCFilePanel.cpp
+	DmeSourceSkinPanel.cpp
+	ElementPropertiesTree.cpp
+	FileListManager.cpp
+	filtercombobox.cpp
+	particlesystempanel.cpp
+	particlesystempropertiespanel.cpp
+	sheeteditorpanel.cpp
+	soundpicker.cpp
+	soundrecordpanel.cpp
+	2DSlider.cpp
+	
+	# Animation Set Editor
+	AttributeSlider.cpp
+	BaseAnimationSetEditorController.cpp
+	BaseAnimationSetEditor.cpp
+	BaseAnimSetAttributeSliderPanel.cpp
+	BaseAnimSetControlGroupPanel.cpp
+	BaseAnimSetPresetFaderPanel.cpp
+	presetpicker.cpp
+	${ENGINE_INCLUDE_DIR}/phonemeconverter.cpp
+)

@@ -1,0 +1,25 @@
+include_directories(${ENGINE_INCLUDE_DIR}/tier2)
+
+add_library(tier2
+	beamsegdraw.cpp
+	defaultfilesystem.cpp
+	fileutils.cpp
+	keybindings.cpp
+	${ENGINE_INCLUDE_DIR}/map_utils.cpp
+	${ENGINE_INCLUDE_DIR}/materialsystem/MaterialSystemUtil.cpp
+	meshutils.cpp
+	p4helpers.cpp
+	renderutils.cpp
+	riff.cpp
+	soundutils.cpp
+	tier2.cpp
+	tier2_logging.cpp
+	tokenreader.cpp
+	util_init.cpp
+	utlstreambuffer.cpp
+	vconfig.cpp
+	schemaclassbinding.cpp
+	socketcreator.cpp
+	resourceprecacher.cpp
+	interval.cpp
+)
