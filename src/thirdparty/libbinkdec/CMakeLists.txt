@@ -23,4 +23,4 @@ set(LIBBINKDEC_SRC
 	src/Util.cpp
 )
 
-add_library(libbinkdec ${LIBBINKDEC_SRC})
+add_library(libbinkdec SHARED ${LIBBINKDEC_SRC})
