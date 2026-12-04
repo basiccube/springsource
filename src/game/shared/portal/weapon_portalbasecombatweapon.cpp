@@ -189,7 +189,9 @@ extern float	g_verticalBob;
 #define	HL2_BOB			0.002f
 #define	HL2_BOB_UP		0.5f
 
-#if !defined( PORTAL2 )
+#if defined( PORTAL2 )
+static ConVar cl_old_viewmodel_bob("cl_old_viewmodel_bob", "0");
+#else
 static ConVar	cl_bobcycle( "cl_bobcycle","0.8" );
 static ConVar	cl_bob( "cl_bob","0.002" );
 static ConVar	cl_bobup( "cl_bobup","0.5" );
@@ -227,20 +229,11 @@ float CBasePortalCombatWeapon::CalcViewmodelBob( void )
 	// Note: we use paint code for this so when player move on speed paint, gun bob faster (Bank)
 	//Find the speed of the player
 	float speed = player->GetLocalVelocity().Length();
+	float max_speed = cl_old_viewmodel_bob.GetBool() ? 320.0f : player->MaxSpeed();
 
-	speed = clamp( speed, -player->MaxSpeed(), player->MaxSpeed() );
+	speed = clamp( speed, -max_speed, max_speed );
 
-	float bob_offset = RemapVal( speed, 0, player->MaxSpeed(), 0.0f, 1.0f );
-
-	////Find the speed of the player
-	//float speed = player->GetLocalVelocity().Length2D();
-
-	////FIXME: This maximum speed value must come from the server.
-	////		 MaxSpeed() is not sufficient for dealing with sprinting - jdw
-
-	//speed = clamp( speed, -320, 320 );
-
-	//float bob_offset = RemapVal( speed, 0, 320, 0.0f, 1.0f );
+	float bob_offset = RemapVal( speed, 0, max_speed, 0.0f, 1.0f );
 	
 	bobtime += ( gpGlobals->curtime - lastbobtime ) * bob_offset;
 	lastbobtime = gpGlobals->curtime;
@@ -297,57 +290,60 @@ void CBasePortalCombatWeapon::AddViewmodelBob( CBaseViewModel *viewmodel, Vector
 
 	CalcViewmodelBob();
 
-
 	// Note: we need to use paint code for gun bob so the gun bobs correctly when player sticks on walls (Bank)
 	C_Portal_Player *pPortalPlayer = ToPortalPlayer( GetOwner() );
 	if ( !pPortalPlayer )
 		return;
 
-	// Apply bob, but scaled down to 40%
-	VectorMA( origin, g_verticalBob * 0.1f, forward, origin );
+	if (cl_old_viewmodel_bob.GetBool())
+	{
+		// Apply bob, but scaled down to 40%
+		VectorMA(origin, g_verticalBob * 0.1f, forward, origin);
 
-	// Z bob a bit more
-	origin += g_verticalBob * 0.1f * pPortalPlayer->GetPortalPlayerLocalData().m_Up;
+		// Z bob a bit more
+		origin[2] += g_verticalBob * 0.1f;
 
-	//move left and right
-	VectorMA( origin, g_lateralBob * 0.8f, right, origin );
+		// bob the angles
+		angles[ROLL] += g_verticalBob * 0.5f;
+		angles[PITCH] -= g_verticalBob * 0.4f;
+		angles[YAW] -= g_lateralBob * 0.3f;
 
-	//roll, pitch, yaw
-	float rollAngle = g_verticalBob * 0.5f;
-	VMatrix rotMatrix;
-	Vector rotAxis = CrossProduct( right, up ).Normalized();
+		VectorMA(origin, g_lateralBob * 0.8f, right, origin);
+	}
+	else
+	{
+		// Apply bob, but scaled down to 40%
+		VectorMA(origin, g_verticalBob * 0.1f, forward, origin);
 
-	MatrixBuildRotationAboutAxis( rotMatrix, rotAxis, rollAngle );
-	up = rotMatrix * up;
-	forward = rotMatrix * forward;
-	right = rotMatrix * right;
+		// Z bob a bit more
+		origin += g_verticalBob * 0.1f * pPortalPlayer->GetPortalPlayerLocalData().m_Up;
 
-	float pitchAngle = -g_verticalBob * 0.4f;
-	rotAxis = right;
-	MatrixBuildRotationAboutAxis( rotMatrix, rotAxis, pitchAngle );
-	up = rotMatrix * up;
-	forward = rotMatrix * forward;
+		//move left and right
+		VectorMA(origin, g_lateralBob * 0.8f, right, origin);
 
-	float yawAngle = -g_lateralBob * 0.3f;
-	rotAxis = up;
-	MatrixBuildRotationAboutAxis( rotMatrix, rotAxis, yawAngle );
-	forward = rotMatrix * forward;
+		//roll, pitch, yaw
+		float rollAngle = g_verticalBob * 0.5f;
+		VMatrix rotMatrix;
+		Vector rotAxis = CrossProduct(right, up).Normalized();
 
-	VectorAngles( forward, up, angles );
+		MatrixBuildRotationAboutAxis(rotMatrix, rotAxis, rollAngle);
+		up = rotMatrix * up;
+		forward = rotMatrix * forward;
+		right = rotMatrix * right;
 
-	//// Apply bob, but scaled down to 40%
-	//VectorMA( origin, g_verticalBob * 0.1f, forward, origin );
-	//
-	//// Z bob a bit more
-	//origin[2] += g_verticalBob * 0.1f;
-	//
-	//// bob the angles
-	//angles[ ROLL ]	+= g_verticalBob * 0.5f;
-	//angles[ PITCH ]	-= g_verticalBob * 0.4f;
+		float pitchAngle = -g_verticalBob * 0.4f;
+		rotAxis = right;
+		MatrixBuildRotationAboutAxis(rotMatrix, rotAxis, pitchAngle);
+		up = rotMatrix * up;
+		forward = rotMatrix * forward;
 
-	//angles[ YAW ]	-= g_lateralBob  * 0.3f;
+		float yawAngle = -g_lateralBob * 0.3f;
+		rotAxis = up;
+		MatrixBuildRotationAboutAxis(rotMatrix, rotAxis, yawAngle);
+		forward = rotMatrix * forward;
 
-	//VectorMA( origin, g_lateralBob * 0.8f, right, origin );
+		VectorAngles(forward, up, angles);
+	}
 }
 
 //-----------------------------------------------------------------------------
