@@ -243,6 +243,15 @@ int V_snprintf( char *pDest, int destLen, const char *pFormat, ... ) FMTFUNCTION
 void V_wcsncpy( wchar_t *pDest, wchar_t const *pSrc, int maxLenInBytes );
 int V_snwprintf( wchar_t *pDest, int maxLenInNumWideCharacters, const wchar_t *pFormat, ... );
 
+template <size_t maxLenInChars> int V_sprintf_safe( OUT_Z_ARRAY char (&pDest)[maxLenInChars], const char *pFormat, ... )
+{
+	va_list params;
+	va_start( params, pFormat );
+	int result = V_vsnprintf( pDest, maxLenInChars, pFormat, params );
+	va_end( params );
+	return result;
+}
+
 // Ultimate safe strcpy function, for arrays only -- buffer size is inferred by the compiler
 template <size_t maxLenInChars> void V_strcpy_safe( OUT_Z_ARRAY char (&pDest)[maxLenInChars], const char *pSrc ) 
 { 
@@ -468,6 +477,11 @@ void V_wcstostr( const wchar_t *pWString, int nInSize, char *pString, int nOutSi
 inline void V_strcat( char *dest, const char *src, int maxLenInBytes )
 {
 	V_strncat( dest, src, maxLenInBytes, COPY_ALL_CHARACTERS );
+}
+
+template <size_t cchDest> char *V_strcat_safe( INOUT_Z_ARRAY char (&pDest)[cchDest], const char *pSrc, int nMaxCharsToCopy=COPY_ALL_CHARACTERS )
+{ 
+	return V_strncat( pDest, pSrc, static_cast<int>(cchDest), nMaxCharsToCopy ); 
 }
 
 // buffer-safe strcat
