@@ -1,6 +1,6 @@
 # SpringSource Engine
 
-Modified Portal 2 Source Engine code from 2016.
+My own personal version of the Portal 2's Source engine.
 
 **Not for commercial use, this repository is only meant for educational purposes and personal use ONLY. Use at your own risk.**
 

@@ -14,7 +14,7 @@ macro(set_exe_entry ARG_TARGET)
 	target_link_options(${ARG_TARGET} PUBLIC /ENTRY:WinMainCRTStartup /SUBSYSTEM:WINDOWS)
 endmacro()
 
-# TODO: Reenable everything here that's from SpringSource once it's added
+# TODO: Reenable everything here that's from Source2007 once it's added
 # macro(set_qt5_app)
 	# include(${QT5_PATH}/qt5_application.cmake)
 # endmacro()
