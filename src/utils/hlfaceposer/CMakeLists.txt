@@ -1,0 +1,129 @@
+add_compile_definitions(PROTECTED_THINGS_DISABLE)
+
+include_directories(
+	.
+	${ENGINE_SRC_DIR}/utils/hlmv
+	${ENGINE_SRC_DIR}/game/shared
+)
+
+add_executable(hlfaceposer
+	ActorProperties.cpp
+	addsoundentry.cpp
+	AnimationBrowser.cpp
+	basedialogparams.cpp
+	cclookup.cpp
+	ChannelProperties.cpp
+	choiceproperties.cpp
+	ChoreoView.cpp
+	CloseCaptionTool.cpp
+	ControlPanel.cpp
+	EdgeProperties.cpp
+	EditPhrase.cpp
+	EventProperties.cpp
+	eventproperties_camera.cpp
+	eventproperties_expression.cpp
+	eventproperties_face.cpp
+	eventproperties_firetrigger.cpp
+	eventproperties_flexanimation.cpp
+	eventproperties_generic.cpp
+	eventproperties_gesture.cpp
+	eventproperties_interrupt.cpp
+	eventproperties_lookat.cpp
+	eventproperties_moveto.cpp
+	eventproperties_permitresponses.cpp
+	eventproperties_sequence.cpp
+	eventproperties_speak.cpp
+	eventproperties_subscene.cpp
+	expclass.cpp
+	expression.cpp
+	ExpressionProperties.cpp
+	expressions.cpp
+	ExpressionTool.cpp
+	faceposer_models.cpp
+	faceposertoolwindow.cpp
+	FacePoserWorkspace.cpp
+	fileloaderthread.cpp
+	FlexPanel.cpp
+	GestureTool.cpp
+	GlobalEventProperties.cpp
+	hlfaceposer.cpp
+	hlfaceposer.rc
+	InputProperties.cpp
+	matsyswin.cpp
+	mdlviewer.cpp
+	messageboxwithcheckbox.cpp
+	mxbitmapbutton.cpp
+	mxbitmaptools.cpp
+	mxbitmapwindow.cpp
+	mxexpressionslider.cpp
+	mxExpressionTab.cpp
+	mxexpressiontray.cpp
+	mxstatuswindow.cpp
+	PhonemeEditor.cpp
+	PhonemeProperties.cpp
+	ProgressDialog.cpp
+	RampTool.cpp
+	SceneRampTool.cpp
+	soundlookup.cpp
+	tabwindow.cpp
+	TimelineItem.cpp
+	vcdbrowser.cpp
+	wavebrowser.cpp
+	wavefile.cpp
+	${ENGINE_OVERRIDE}
+	
+	# Choreo Widgets
+	ChoreoActorWidget.cpp
+	ChoreoChannelWidget.cpp
+	ChoreoEventWidget.cpp
+	ChoreoGlobalEventWidget.cpp
+	ChoreoWidget.cpp
+	ChoreoWidgetDrawHelper.cpp
+	
+	# Shared Source Files
+	${ENGINE_INCLUDE_DIR}/collisionutils.cpp
+	${ENGINE_SRC_DIR}/utils/hlmv/debugdrawmodel.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_helpers.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_init.cpp
+	${ENGINE_INCLUDE_DIR}/interpolatortypes.cpp
+	${ENGINE_INCLUDE_DIR}/jigglebones.cpp
+	${ENGINE_SRC_DIR}/utils/hlmv/physmesh.cpp
+	${ENGINE_INCLUDE_DIR}/phonemeconverter.cpp
+	${ENGINE_UTILS_INCLUDE_DIR}/scriplib.cpp
+	${ENGINE_INCLUDE_DIR}/sentence.cpp
+	${ENGINE_INCLUDE_DIR}/soundcombiner.cpp
+	${ENGINE_INCLUDE_DIR}/soundparametersinternal.cpp
+	${ENGINE_INCLUDE_DIR}/studio.cpp
+	${ENGINE_SRC_DIR}/utils/hlmv/studio_flex.cpp
+	${ENGINE_SRC_DIR}/utils/hlmv/studio_render.cpp
+	${ENGINE_SRC_DIR}/utils/hlmv/studio_utils.cpp
+	${ENGINE_SRC_DIR}/utils/hlmv/ViewerSettings.cpp
+	
+	# Audio Code
+	snd_audio_source.cpp
+	snd_wave_mixer.cpp
+	snd_wave_mixer_adpcm.cpp
+	snd_wave_source.cpp
+	sound.cpp
+)
+
+target_link_libraries(hlfaceposer
+	appframework
+	bitmap
+	bonesetup
+	choreoobjects
+	dmxloader
+	matsys_controls
+	mathlib
+	mxtoolkit
+	tier3
+	tier2
+)
+
+if (WIN32)
+	target_link_libraries(hlfaceposer
+		winmm
+		comctl32
+		msimg32
+	)
+endif()

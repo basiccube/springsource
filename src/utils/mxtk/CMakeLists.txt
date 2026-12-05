@@ -1,0 +1,35 @@
+add_compile_definitions(_CRT_SECURE_NO_DEPRECATE)
+
+add_library(mxtoolkit
+	mx.cpp
+	mxBmp.cpp
+	mxButton.cpp
+	mxCheckBox.cpp
+	mxChoice.cpp
+	mxChooseColor.cpp
+	mxFileDialog.cpp
+	mxGlWindow.cpp
+	mxGroupBox.cpp
+	mxLabel.cpp
+	mxLineEdit.cpp
+	mxListBox.cpp
+	mxlistview.cpp
+	mxMatSysWindow.cpp
+	mxMenu.cpp
+	mxMenuBar.cpp
+	mxMessageBox.cpp
+	mxpath.cpp
+	mxPcx.cpp
+	mxPopupMenu.cpp
+	mxProgressBar.cpp
+	mxRadioButton.cpp
+	mxScrollbar.cpp
+	mxSlider.cpp
+	mxstring.cpp
+	mxTab.cpp
+	mxTga.cpp
+	mxToolTip.cpp
+	mxTreeView.cpp
+	mxWidget.cpp
+	mxWindow.cpp
+)

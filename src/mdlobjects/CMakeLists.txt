@@ -1,0 +1,47 @@
+add_compile_definitions(MDLOBJECTS_LIB)
+
+add_library(mdlobjects
+	dmebodygroup.cpp
+	dmebodygrouplist.cpp
+	dmecollisionmodel.cpp
+	dmecollisionjoints.cpp
+	dmebbox.cpp
+	dmehitbox.cpp
+	dmehitboxset.cpp
+	dmehitboxsetlist.cpp
+	dmebodypart.cpp
+	dmeblankbodypart.cpp
+	dmelod.cpp
+	dmelodlist.cpp
+	dmemdllist.cpp
+	dmeboneweight.cpp
+	dmebonemask.cpp
+	dmebonemasklist.cpp
+	dmesequence.cpp
+	dmesequencelist.cpp
+	dmeincludemodellist.cpp
+	dmedefinebone.cpp
+	dmedefinebonelist.cpp
+	dmematerialgroup.cpp
+	dmematerialgrouplist.cpp
+	dmeeyeballglobals.cpp
+	dmeeyeball.cpp
+	dmeskinner.cpp
+	dmeik.cpp
+	dmeanimcmd.cpp
+	dmemotioncontrol.cpp
+	dmeposeparameter.cpp
+	dmeposeparameterlist.cpp
+	dmeanimblocksize.cpp
+	dmeasset.cpp
+	dmeelementgroup.cpp
+	dmeboneflexdriver.cpp
+	dmeproceduralbone.cpp
+	dmejigglebone.cpp
+	mpp_utils.cpp
+	dmematsysroot.cpp
+	dmeassemblycommand.cpp
+	dmeanimationassemblycommand.cpp
+	dmeeyelid.cpp
+	dmemouth.cpp
+)

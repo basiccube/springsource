@@ -199,6 +199,9 @@ public:
 
 	// returns 0, 1, 2 corresponding to the component with the largest absolute value
 	inline int LargestComponent() const;
+	inline vec_t LargestComponentValue() const;
+	inline int SmallestComponent() const;
+	inline vec_t SmallestComponentValue() const;
 
 	// 2d
 	vec_t	Length2D(void) const;					
@@ -1339,6 +1342,39 @@ inline int Vector::LargestComponent() const
 	if ( flAbsy > flAbsz )
 		return Y_INDEX;
 	return Z_INDEX;
+}
+
+inline int Vector::SmallestComponent() const
+{
+	float flAbsx = fabs( x );
+	float flAbsy = fabs( y );
+	float flAbsz = fabs( z );
+	if ( flAbsx < flAbsy )
+	{
+		if ( flAbsx < flAbsz )
+			return X_INDEX;
+		return Z_INDEX;
+	}
+	if ( flAbsy < flAbsz )
+		return Y_INDEX;
+	return Z_INDEX;
+}
+
+
+inline float Vector::LargestComponentValue() const
+{
+	float flAbsX = fabs( x );
+	float flAbsY = fabs( y );
+	float flAbsZ = fabs( z );
+	return MAX( MAX( flAbsX, flAbsY ), flAbsZ );
+}
+
+inline float Vector::SmallestComponentValue() const
+{
+	float flAbsX = fabs( x );
+	float flAbsY = fabs( y );
+	float flAbsZ = fabs( z );
+	return MIN( MIN( flAbsX, flAbsY ), flAbsZ );
 }
 
 inline void CrossProduct(const Vector& a, const Vector& b, Vector& result )

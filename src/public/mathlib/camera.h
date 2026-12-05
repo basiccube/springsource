@@ -67,6 +67,14 @@ struct AABB_t
 	Vector				m_vMinBounds;
 	Vector				m_vMaxBounds;
 
+	FORCEINLINE AABB_t() {}
+
+	FORCEINLINE AABB_t( const Vector &vMins, const Vector &vMaxs )
+	{
+		m_vMinBounds = vMins;
+		m_vMaxBounds = vMaxs;
+	}
+
 	Vector GetCenter() const { return ( m_vMaxBounds + m_vMinBounds ) / 2.0f; }
 
 	float GetMinDistToPoint( const Vector &vPoint ) const
@@ -96,6 +104,17 @@ struct AABB_t
 		m_vMaxBounds.Init( -FLT_MAX, -FLT_MAX, -FLT_MAX );
 	}
 
+	FORCEINLINE float LengthOfSmallestDimension() const
+	{
+		Vector vDelta = m_vMaxBounds - m_vMinBounds;
+		return vDelta.SmallestComponentValue();
+	}
+
+	FORCEINLINE float LengthOfLargestDimension() const
+	{
+		Vector vDelta = m_vMaxBounds - m_vMinBounds;
+		return vDelta.LargestComponentValue();
+	}
 };
 
 class CFrustum

@@ -1,0 +1,54 @@
+add_compile_definitions(
+	VECTOR
+	PROTECTED_THINGS_DISABLE
+	ENABLE_STUDIO_SOFTBODY
+)
+
+add_executable(hlmv
+	attachments_window.cpp
+	${ENGINE_INCLUDE_DIR}/interpolatortypes.cpp
+	${ENGINE_INCLUDE_DIR}/collisionutils.cpp
+	ControlPanel.cpp
+	debugdrawmodel.cpp
+	FileAssociation.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_helpers.cpp
+	${ENGINE_INCLUDE_DIR}/filesystem_init.cpp
+	${ENGINE_INCLUDE_DIR}/jigglebones.cpp
+	matsyswin.cpp
+	mdlviewer.cpp
+	mxLineEdit2.cpp
+	pakviewer.cpp
+	physmesh.cpp
+	${ENGINE_INCLUDE_DIR}/studio.cpp
+	studio_flex.cpp
+	studio_render.cpp
+	studio_utils.cpp
+	sys_win.cpp
+	ViewerSettings.cpp
+	${ENGINE_INCLUDE_DIR}/movieobjects/movieobjects_compiletools.cpp
+	${ENGINE_INCLUDE_DIR}/mdlobjects/mdlobjects.cpp
+	hlmv.rc
+	${ENGINE_OVERRIDE}
+)
+
+target_link_libraries(hlmv
+	appframework
+	bitmap
+	bonesetup
+	datamodel
+	dmserializers
+	mdlobjects
+	movieobjects
+	mxtoolkit
+	resourcefile
+	mathlib
+	tier3
+	tier2
+)
+
+if (WIN32)
+	target_link_libraries(hlmv
+		winmm
+		comctl32
+	)
+endif()

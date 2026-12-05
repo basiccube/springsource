@@ -138,11 +138,27 @@ struct matrix3x4_t
 		Init( xAxis, yAxis, zAxis, vecOrigin );
 	}
 
+	inline QAngle ToQAngle() const;
+
+	inline void SetToIdentity();
+
+	/// multiply the scale/rot part of the matrix by a constant. This doesn't init the matrix ,
+	/// just scale in place. So if you want to construct a scaling matrix, init to identity and
+	/// then call this.
+	FORCEINLINE void ScaleUpper3x3Matrix( float flScale );
+
 	inline void SetOrigin( Vector const & p )
 	{
 		m_flMatVal[0][3] = p.x;
 		m_flMatVal[1][3] = p.y;
 		m_flMatVal[2][3] = p.z;
+	}
+
+	/// return the origin
+	inline Vector GetOrigin( void ) const
+	{
+		Vector vecRet( m_flMatVal[ 0 ][ 3 ], m_flMatVal[ 1 ][ 3 ], m_flMatVal[ 2 ][ 3 ] );
+		return vecRet;
 	}
 
 	inline void Invalidate( void )
@@ -155,6 +171,9 @@ struct matrix3x4_t
 			}
 		}
 	}
+
+	inline void InverseTR( matrix3x4_t &out ) const;
+	inline matrix3x4_t InverseTR() const;
 
 	float *operator[]( int i )				{ Assert(( i >= 0 ) && ( i < 3 )); return m_flMatVal[i]; }
 	const float *operator[]( int i ) const	{ Assert(( i >= 0 ) && ( i < 3 )); return m_flMatVal[i]; }
@@ -185,6 +204,17 @@ public:
 	matrix3x4a_t(){}
 
 } ALIGN16_POST;
+
+FORCEINLINE void matrix3x4_t::ScaleUpper3x3Matrix( float flScale )
+{
+	for ( int i = 0; i < 3; i++ )
+	{
+		for ( int j = 0; j < 3; j++ )
+		{
+			m_flMatVal[ i ][ j ] *= flScale;
+		}
+	}
+}
 
 #ifndef M_PI
 	#define M_PI		3.14159265358979323846	// matches value in gcc v2 math.h
@@ -936,9 +966,25 @@ inline void VectorTransform (const Vector& in1, const matrix3x4_t &in2, Vector &
 	VectorTransform( &in1.x, in2, &out.x );
 }
 
+// MSVC folds the return value nicely and creates no temporaries on the stack,
+//    we need more experiments with different compilers and in different circumstances
+inline const Vector VectorTransform( const Vector& in1, const matrix3x4_t &in2 )
+{
+	Vector out;
+	VectorTransform( in1, in2, out );
+	return out;
+}
+
 inline void VectorITransform (const Vector& in1, const matrix3x4_t &in2, Vector &out)
 {
 	VectorITransform( &in1.x, in2, &out.x );
+}
+
+inline const matrix3x4_t ConcatTransforms( const matrix3x4_t &in1, const matrix3x4_t &in2 )
+{
+	matrix3x4_t out;
+	ConcatTransforms( in1, in2, out );
+	return out;
 }
 
 /*
@@ -2413,6 +2459,13 @@ inline float Approach( float target, float value, float speed )
 #endif
 }
 
+// return a 0..1 value based on the position of x between edge0 and edge1
+inline float smoothstep_bounds(float edge0, float edge1, float x)
+{
+	x = clamp((x - edge0)/(edge1 - edge0),0,1);
+	return x*x*(3 - 2*x);
+}
+
 // on PPC we can do this truncate without converting to int
 #if defined(_X360) || defined(_PS3)
 inline double TruncateFloatToIntAsFloat( double flVal )
@@ -2435,5 +2488,30 @@ inline double SubtractIntegerPart( double flVal )
 	return flVal - int(flVal);
 #endif
 }
+
+inline QAngle matrix3x4_t::ToQAngle() const
+{
+	QAngle tmp;
+	MatrixAngles( *this, tmp );
+	return tmp;
+}
+
+inline void matrix3x4_t::SetToIdentity()
+{
+	SetIdentityMatrix( *this );
+}
+
+inline void matrix3x4_t::InverseTR( matrix3x4_t &out ) const
+{
+	::MatrixInvert( *this, out );
+}
+
+inline matrix3x4_t matrix3x4_t::InverseTR() const
+{
+	matrix3x4_t out;
+	::MatrixInvert( *this, out );
+	return out;
+}
+
 #endif	// MATH_BASE_H
 
