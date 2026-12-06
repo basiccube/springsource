@@ -1475,7 +1475,8 @@ bool CGame::InputAttachToGameWindow()
 
 #if defined( WIN32 ) && !defined( USE_SDL )
 	// Capture + hide the mouse
-	g_pInputStackSystem->SetMouseCapture( m_hInputContext, true );
+	if (g_pInputStackSystem)
+		g_pInputStackSystem->SetMouseCapture( m_hInputContext, true );
 #elif defined(OSX)
 	Assert( !"Impl me" );
 	return false;
@@ -1564,38 +1565,9 @@ void CGame::PlayStartupVideos( void )
 
 #if defined( PLATFORM_WINDOWS ) && defined( BINK_VIDEO )
 	VAudioInit();
-	void *pMilesEngine = NULL;
-	if ( g_pBIK) 
-	{
-		ConVarRef windows_speaker_config("windows_speaker_config");
-		
-		if ( windows_speaker_config.IsValid() && windows_speaker_config.GetInt() >= 5 )
-		{
-			pMilesEngine = vaudio ? vaudio->CreateMilesAudioEngine() : NULL;
-#if !defined( _GAMECONSOLE )
-			g_pBIK->SetMilesSoundDevice( pMilesEngine );
-#endif	//!defined( _GAMECONSOLE )
-		}
-		else
-		{
-#if !defined( _GAMECONSOLE )
-			g_pBIK->SetMilesSoundDevice( NULL );
-#endif //!defined( _GAMECONSOLE )
-		}
-	}
 #endif // defined( PLATFORM_WINDOWS ) && defined( BINK_VIDEO )
 
 	PlayVideoListAndWait( pszFile );
-
-#if defined( PLATFORM_WINDOWS ) && defined( BINK_VIDEO )
-	if ( pMilesEngine )
-	{
-#if !defined( _GAMECONSOLE )
-		g_pBIK->SetMilesSoundDevice( NULL );
-#endif //!defined( _GAMECONSOLE )
-		vaudio->DestroyMilesAudioEngine( pMilesEngine );
-	}
-#endif
 
 #endif // DEDICATED
 }
@@ -2394,11 +2366,14 @@ bool CGame::Init( void *pvInstance )
 	m_hInstance = (HINSTANCE)pvInstance;
 #endif
 
-	m_hInputContext = g_pInputStackSystem->PushInputContext();
+	if (g_pInputStackSystem)
+	{
+		m_hInputContext = g_pInputStackSystem->PushInputContext();
 
-	// Capture + hide the mouse
-	g_pInputStackSystem->SetMouseCapture( m_hInputContext, true );
-	g_pInputStackSystem->SetCursorVisible( m_hInputContext, false );
+		// Capture + hide the mouse
+		g_pInputStackSystem->SetMouseCapture(m_hInputContext, true);
+		g_pInputStackSystem->SetCursorVisible(m_hInputContext, false);
+	}
 
 	return true;
 }
@@ -2406,7 +2381,7 @@ bool CGame::Init( void *pvInstance )
 
 bool CGame::Shutdown( void )
 {
-	if ( m_hInputContext != INPUT_CONTEXT_HANDLE_INVALID )
+	if ( g_pInputStackSystem && m_hInputContext != INPUT_CONTEXT_HANDLE_INVALID )
 	{
 		g_pInputStackSystem->PopInputContext();
 		m_hInputContext = INPUT_CONTEXT_HANDLE_INVALID;
