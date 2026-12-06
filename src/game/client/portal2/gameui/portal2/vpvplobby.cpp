@@ -864,17 +864,24 @@ static void LeaveLobbyImpl()
 	CBaseModPanel::GetSingleton().OpenFrontScreen();
 }
 
+// vivian; Disable quickmatch/'find a partner' due to RCE
+#define PORTAL2_QUICKMATCH_DISABLED
 
 static void QuickMatchImpl()
 {
+#ifdef PORTAL2_QUICKMATCH_DISABLED
+	Msg("QuickMatch has been disabled in this build.\n");
+#else
 	static char s_szGameMode[64];
 	static char s_szMapName[64];
 	IMatchSession *pMatchSession = g_pMatchFramework->GetMatchSession();
 	if ( !pMatchSession )
 		return;
+
 	V_strncpy( s_szGameMode, pMatchSession->GetSessionSettings()->GetString( "game/mode", "coop" ), sizeof( s_szGameMode ) );
 	V_strncpy( s_szMapName, pMatchSession->GetSessionSettings()->GetString( "game/map", "default" ), sizeof( s_szMapName ) );
 	CUIGameData::Get()->InitiateOnlineCoopPlay( NULL, "quickmatch", s_szGameMode, s_szMapName );
+#endif
 }
 
 
@@ -934,8 +941,6 @@ CEG_NOINLINE PvpLobby::PvpLobby(vgui::Panel *parent, const char *panelName, KeyV
 	m_nAnimatingSourceWidth[1] = 0;
 
 	SetupLobbySettings( pSettings );
-
-	CEG_PROTECT_MEMBER_FUNCTION( PvpLobby_PvpLobby );
 }
 
 PvpLobby::~PvpLobby()
@@ -1000,10 +1005,8 @@ void PvpLobby::SetupLobbySettings( KeyValues *pSettings )
 #endif
 }
 
-CEG_NOINLINE void PvpLobby::OnCommand(const  char *command )
+void PvpLobby::OnCommand(const  char *command )
 {
-	CEG_PROTECT_MEMBER_FUNCTION( PvpLobby_OnCommand );
-
 	if ( m_bNoCommandHandling )
 		return;
 
@@ -1260,10 +1263,8 @@ void PvpLobby::MsgChangeGameSettings()
 	OnCommand( "ChangeGameSettings" );
 }
 
-CEG_NOINLINE void PvpLobby::ApplySchemeSettings( vgui::IScheme* pScheme )
+void PvpLobby::ApplySchemeSettings( vgui::IScheme* pScheme )
 {
-	CEG_PROTECT_VIRTUAL_FUNCTION( PvpLobby_ApplySchemeSettings );
-
 	BaseClass::ApplySchemeSettings( pScheme );
 
 	// Subscribe to the matchmaking events
@@ -1279,14 +1280,18 @@ CEG_NOINLINE void PvpLobby::ApplySchemeSettings( vgui::IScheme* pScheme )
 		RequestFocus();
 		m_pListFriends->NavigateTo();
 	}
+
+#ifdef PORTAL2_QUICKMATCH_DISABLED
+	// vivian; Disable quickmatch button
+	Panel *quickmatchBtn = FindChildByName("BtnQuickMatch");
+	if (quickmatchBtn)
+		quickmatchBtn->SetEnabled(false);
+#endif
 }
 
-CEG_NOINLINE void PvpLobby::Activate()
+void PvpLobby::Activate()
 {
 	BaseClass::Activate();
-
-	CEG_PROTECT_MEMBER_FUNCTION( PvpLobby_Activate );
-
 	m_pListFriends->NavigateTo();
 }
 
@@ -1465,6 +1470,9 @@ void PvpLobby::LeaveLobby()
 
 void PvpLobby::QuickMatch()
 {
+#ifdef PORTAL2_QUICKMATCH_DISABLED
+	Msg("QuickMatch has been disabled in this build.\n");
+#else
 	char const *szNetwork = m_pSettings->GetString( "system/network", "LIVE" );
 	if ( Q_stricmp( szNetwork, "LIVE" ) )
 		return;
@@ -1493,6 +1501,7 @@ void PvpLobby::QuickMatch()
 	{
 		m_nMsgBoxId = confirmation->SetUsageData(data);
 	}
+#endif
 }
 
 void PvpLobby::AllowFriendsAccess()
