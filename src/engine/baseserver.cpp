@@ -1517,6 +1517,10 @@ bool UseCDKeyAuth()
 	if ( IsX360() || NET_IsDedicatedForXbox() )
 		return true;
 
+	// a local singleplayer game will use local auth
+	if (!sv.IsDedicated() && Host_IsSinglePlayerGame() && !Steam3Server().BIsActive())
+		return true;
+
 	// for single player games that don't use Steam features, don't require Steam auth
 	if ( !serverGameDLL->ShouldPreferSteamAuth() && Host_IsSinglePlayerGame() )
 		return true;

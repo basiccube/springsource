@@ -89,6 +89,13 @@ bool CPlugin::Load( const char *fileName )
 	char fixedFileName[ MAX_PATH ];
 	Q_strncpy( fixedFileName, fileName, sizeof(fixedFileName) );
 	Q_FixSlashes( fixedFileName );
+
+	if (!COM_IsValidPath(fixedFileName))
+	{
+		Warning("Not loading plugin from path \"%s\".\n", fileName);
+		return false;
+	}
+
 	m_pPluginModule = g_pFileSystem->LoadModule( fixedFileName, "GAME", false );
 	if ( m_pPluginModule )
 	{
