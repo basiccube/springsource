@@ -1,0 +1,209 @@
+include_directories(
+	${ENGINE_SRC_DIR}/common/python
+	${ENGINE_INCLUDE_DIR}/python
+	pc
+	python
+	modules/zlib
+)
+
+add_subdirectory(valve)
+
+add_compile_options(/TC)
+add_compile_definitions(
+	Py_BUILD_CORE
+	Py_ENABLE_SHARED
+)
+
+set(PYTHON_MODULES_SRC
+	modules/_bisectmodule.c
+	modules/_codecsmodule.c
+	modules/_collectionsmodule.c
+	modules/_csv.c
+	modules/_fileio.c
+	modules/_bytesio.c
+	modules/_functoolsmodule.c
+	modules/_heapqmodule.c
+	modules/_hotshot.c
+	modules/_json.c
+	modules/_localemodule.c
+	modules/_lsprof.c
+	modules/_randommodule.c
+	modules/_sre.c
+	modules/_struct.c
+	modules/_weakref.c
+	modules/arraymodule.c
+	modules/audioop.c
+	modules/binascii.c
+	modules/cmathmodule.c
+	modules/cPickle.c
+	modules/cStringIO.c
+	modules/datetimemodule.c
+	modules/errnomodule.c
+	modules/future_builtins.c
+	modules/gcmodule.c
+	modules/getbuildinfo.c
+	modules/imageop.c
+	modules/itertoolsmodule.c
+	modules/main.c
+	modules/mathmodule.c
+	modules/md5.c
+	modules/md5module.c
+	modules/mmapmodule.c
+	modules/operator.c
+	modules/parsermodule.c
+	modules/posixmodule.c
+	modules/rotatingtree.c
+	modules/sha256module.c
+	modules/sha512module.c
+	modules/shamodule.c
+	modules/signalmodule.c
+	modules/stropmodule.c
+	modules/symtablemodule.c
+	modules/threadmodule.c
+	modules/timemodule.c
+	modules/xxsubtype.c
+	modules/yuvconvert.c
+	modules/zipimport.c
+	modules/zlibmodule.c
+	
+	# zlib
+	modules/zlib/adler32.c
+	modules/zlib/compress.c
+	modules/zlib/crc32.c
+	modules/zlib/deflate.c
+	modules/zlib/gzio.c
+	modules/zlib/infback.c
+	modules/zlib/inffast.c
+	modules/zlib/inflate.c
+	modules/zlib/inftrees.c
+	modules/zlib/trees.c
+	modules/zlib/uncompr.c
+	modules/zlib/zutil.c
+	
+	# cjkcodecs
+	modules/cjkcodecs/_codecs_cn.c
+	modules/cjkcodecs/_codecs_hk.c
+	modules/cjkcodecs/_codecs_iso2022.c
+	modules/cjkcodecs/_codecs_jp.c
+	modules/cjkcodecs/_codecs_kr.c
+	modules/cjkcodecs/_codecs_tw.c
+	modules/cjkcodecs/multibytecodec.c
+)
+
+set(PYTHON_OBJECTS_SRC
+	objects/abstract.c
+	objects/boolobject.c
+	objects/bufferobject.c
+	objects/bytes_methods.c
+	objects/bytearrayobject.c
+	objects/stringobject.c
+	objects/cellobject.c
+	objects/classobject.c
+	objects/cobject.c
+	objects/codeobject.c
+	objects/complexobject.c
+	objects/descrobject.c
+	objects/dictobject.c
+	objects/enumobject.c
+	objects/exceptions.c
+	objects/fileobject.c
+	objects/floatobject.c
+	objects/frameobject.c
+	objects/funcobject.c
+	objects/genobject.c
+	objects/intobject.c
+	objects/iterobject.c
+	objects/listobject.c
+	objects/longobject.c
+	objects/methodobject.c
+	objects/moduleobject.c
+	objects/object.c
+	objects/obmalloc.c
+	objects/rangeobject.c
+	objects/setobject.c
+	objects/sliceobject.c
+	objects/structseq.c
+	objects/tupleobject.c
+	objects/typeobject.c
+	objects/unicodectype.c
+	objects/unicodeobject.c
+	objects/weakrefobject.c
+)
+
+set(PYTHON_PARSER_SRC
+	parser/acceler.c
+	parser/bitset.c
+	parser/firstsets.c
+	parser/grammar.c
+	parser/grammar1.c
+	parser/listnode.c
+	parser/metagrammar.c
+	parser/myreadline.c
+	parser/node.c
+	parser/parser.c
+	parser/parsetok.c
+	parser/tokenizer.c
+)
+
+set(PYTHON_PC_SRC
+	pc/_subprocess.c
+	pc/_winreg.c
+	pc/config.c
+	pc/dl_nt.c
+	pc/getpathp.c
+	pc/import_nt.c
+	pc/msvcrtmodule.c
+)
+
+set(PYTHON_MAIN_SRC
+	python/_warnings.c
+	python/asdl.c
+	python/ast.c
+	python/bltinmodule.c
+	python/ceval.c
+	python/codecs.c
+	python/compile.c
+	python/dynload_win.c
+	python/errors.c
+	python/formatter_string.c
+	python/formatter_unicode.c
+	python/frozen.c
+	python/future.c
+	python/getargs.c
+	python/getcompiler.c
+	python/getcopyright.c
+	python/getmtime.c
+	python/getopt.c
+	python/getplatform.c
+	python/getversion.c
+	python/graminit.c
+	python/import.c
+	python/importdl.c
+	python/marshal.c
+	python/modsupport.c
+	python/mysnprintf.c
+	python/mystrtoul.c
+	python/peephole.c
+	python/pyarena.c
+	python/pyfpe.c
+	python/pymath.c
+	python/pystate.c
+	python/pystrcmp.c
+	python/pystrtod.c
+	python/Python-ast.c
+	python/pythonrun.c
+	python/random.c
+	python/structmember.c
+	python/symtable.c
+	python/sysmodule.c
+	python/thread.c
+	python/traceback.c
+)
+
+add_library(python26 SHARED
+	${PYTHON_MODULES_SRC}
+	${PYTHON_OBJECTS_SRC}
+	${PYTHON_PARSER_SRC}
+	${PYTHON_PC_SRC}
+	${PYTHON_MAIN_SRC}
+)

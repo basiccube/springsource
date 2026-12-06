@@ -1,0 +1,35 @@
+//-----------------------------------------------------------------------------
+//	IFM.VPC
+//
+//	Project Script
+//-----------------------------------------------------------------------------
+
+$Macro PYTHONVER	"2.5"
+$Macro SRCDIR		"..\.."
+$Macro OUTBINDIR	"$SRCDIR\..\game\bin\tools"
+$Macro RESOURCEDIR	"$SRCDIR\..\game\hl2\resource"
+
+$Macro COMICCREATORSRCDIR ".\comiccreator"
+
+$Include "$COMICCREATORSRCDIR\comiccreator.vpc"
+
+$Include "$SRCDIR\vpc_scripts\source_dll_win32_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$AdditionalIncludeDirectories		"$BASE,.\,..\common,$SRCDIR\game\shared," \
+			"$SRCDIR\common\python\$PYTHONVER,$SRCDIR\public\python," \
+			"$SRCDIR\common\cairo,$SRCDIR\common\pango,$SRCDIR\common\glib"
+		$PreprocessorDefinitions			"$BASE;IFM_EXPORTS"
+		$Create/UsePrecompiledHeader		"Use Precompiled Header (/Yu)"
+		$Create/UsePCHThroughFile			"cbase.h"
+	}
+
+	$Linker
+	{
+		$AdditionalDependencies				"$BASE Psapi.lib winmm.lib ws2_32.lib"
+		$AdditionalLibraryDirectories           "$BASE;$SRCDIR\lib\common\python\$PYTHONVER"
+	}
+}

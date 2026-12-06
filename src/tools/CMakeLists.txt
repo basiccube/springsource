@@ -26,6 +26,8 @@ set(TOOLS_BASE_SRC
 	${ENGINE_OVERRIDE}
 )
 
+add_subdirectory(actbusy)
 add_subdirectory(commedit)
+add_subdirectory(ifm)
 add_subdirectory(pet)
 add_subdirectory(vmt)

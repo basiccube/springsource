@@ -1,0 +1,2 @@
+add_subdirectory(valvePython)
+add_subdirectory(swig_datamodel_lib)
