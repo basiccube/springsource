@@ -18,7 +18,6 @@ include_directories(
 	${ENGINE_INCLUDE_DIR}/tier0
 	${ENGINE_INCLUDE_DIR}/tier1
 )
-link_directories(lib)
 
 # MSVC compile and link options
 add_compile_options(

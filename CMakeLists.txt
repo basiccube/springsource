@@ -75,12 +75,14 @@ set(VS_DEBUGGER_WORKING_DIRECTORY ${ENGINE_BUILD_PATH})
 # include_directories(${QT5_INC_PATH})
 # link_directories(${QT5_LIB_PATH})
 
-# Copy base engine files
-add_custom_target(source_copy_content ALL)
-add_custom_command(
-	TARGET source_copy_content POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/content ${ENGINE_BUILD_PATH}
-)
-
 include_directories(src)
 add_subdirectory(src)
+
+# Copy base engine files
+if (EXISTS ${CMAKE_SOURCE_DIR}/content)
+	add_custom_target(source_copy_content ALL)
+	add_custom_command(
+		TARGET source_copy_content POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/content ${ENGINE_BUILD_PATH}
+	)
+endif()

@@ -27,10 +27,3 @@ if (WIN32)
 endif()
 
 add_library(bitmap ${BITMAP_SRC})
-
-if (WIN32)
-	target_link_libraries(bitmap
-		nvtc
-		ATI_Compress_MT_VC8
-	)
-endif()

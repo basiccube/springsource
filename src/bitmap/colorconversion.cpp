@@ -19,13 +19,11 @@
 #include "tier1/utlmemory.h"
 #include "tier1/strtools.h"
 #include "mathlib/compressed_vector.h"
-#include "nvtc.h"
 
 #if defined( POSIX ) && !defined( _PS3 )
 typedef int32 *DWORD_PTR;
 #endif
 
-#include "ati_compress.h"
 #include "bitmap/floatbitmap.h"
 
 // Should be last include
@@ -852,6 +850,8 @@ static void ConvertFromATIxN( const uint8 *src, CDestPixel *dst, int width, int 
 	}
 }
 
+// vivian; Only used by ConvertToDXT
+#if 0
 static uint32 GetDXTCEncodeType( ImageFormat imageFormat )
 {
 	switch ( imageFormat )
@@ -868,13 +868,15 @@ static uint32 GetDXTCEncodeType( ImageFormat imageFormat )
 		return 0;
 	}
 }
+#endif
 
 // Use ATI compressor to convert RGBA input to ATI1N, ATI2N or DXT5_GA format
 bool ConvertToATIxN(  const uint8 *src, ImageFormat srcImageFormat,
 					  uint8 *dst, ImageFormat dstImageFormat,
 					  int width, int height, int srcStride, int dstStride, bool bDXT5GA = false )
 {
-#if !defined( _X360 ) && !defined( POSIX )
+	// vivian; This requires the ati_compress library
+#if !defined( _X360 ) && !defined( POSIX ) && 0
 
 	// from rgb(a) to ATIxN
 	if( srcStride != 0 || dstStride != 0 )
@@ -948,7 +950,8 @@ bool ConvertToDXT(  const uint8 *src, ImageFormat srcImageFormat,
  					uint8 *dst, ImageFormat dstImageFormat, 
 					int width, int height, int srcStride, int dstStride )
 {
-#if !defined( _X360 ) && !defined( POSIX )
+	// vivian; This requires the nvtc library
+#if !defined( _X360 ) && !defined( POSIX ) && 0
 	// from rgb(a) to dxtN
 	if( srcStride != 0 || dstStride != 0 )
 		return false;

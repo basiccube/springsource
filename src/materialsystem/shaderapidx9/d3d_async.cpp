@@ -260,24 +260,10 @@ void D3DDeviceWrapper::SubmitIfNotBusy( void )
 
 void D3DDeviceWrapper::UpdateStereoTexture( IDirect3DTexture9 *pTex, bool devLost, bool *pStereoActiveThisFrame )
 {
-#if ( IS_WINDOWS_PC )
-	Assert( m_pStereoTexUpdater );
-	if ( m_pStereoTexUpdater )
-	{
-		if ( pStereoActiveThisFrame != NULL )
-		{
-			*pStereoActiveThisFrame = m_pStereoTexUpdater->IsStereoActive();
-		}
-
-		// We always want to call this so it can deal with a lost device
-		m_pStereoTexUpdater->UpdateStereoTexture( Dx9Device(), pTex, devLost );
-	}
-#else
 	if ( pStereoActiveThisFrame != NULL )
 	{
 		*pStereoActiveThisFrame = false;
 	}
-#endif
 }
 
 void D3DDeviceWrapper::Synchronize( void )

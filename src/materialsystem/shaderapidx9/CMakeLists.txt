@@ -60,6 +60,5 @@ if (WIN32)
 	target_link_libraries(shaderapidx9
 		d3d9
 		d3dx9
-		nvapi
 	)
 endif()

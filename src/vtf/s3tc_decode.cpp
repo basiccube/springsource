@@ -13,7 +13,6 @@
 #include "tier0/dbg.h"
 #include <malloc.h>
 #include <memory.h>
-#include "nvtc.h"
 #include "mathlib/mathlib.h"
 #include "mathlib/vector.h"
 #include "utlmemory.h"
