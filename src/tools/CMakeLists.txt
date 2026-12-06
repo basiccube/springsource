@@ -28,3 +28,4 @@ set(TOOLS_BASE_SRC
 
 add_subdirectory(commedit)
 add_subdirectory(pet)
+add_subdirectory(vmt)
