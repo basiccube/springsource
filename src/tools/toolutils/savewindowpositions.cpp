@@ -256,6 +256,12 @@ bool CWindowPositionMgr::LoadPositions( char const *filename, vgui::Panel *paren
 
 void CWindowPositionMgr::RegisterPanel( char const *saveName, Panel *panel, bool contextMenu )
 {
+	if (!panel)
+	{
+		Warning("CWindowPositionMgr::RegisterPanel:  Panel is NULL!!!\n");
+		return;
+	}
+
 	char const *panelName = panel->GetName();
 	if ( !panelName || !panelName[ 0 ] )
 	{

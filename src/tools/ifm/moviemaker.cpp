@@ -529,7 +529,7 @@ void CIFMViewMenuButton::OnShowMenu(vgui::Menu *menu)
 		{
 			SFMToolManager::SFMToolInfo_t *info = g_ToolMgr.Get( i );
 			m_pMenu->SetItemEnabled( info->m_nMenuID, true );
-			m_pMenu->SetMenuItemChecked( info->m_nMenuID, info->m_hToolInstance->GetParent() ? true : false );
+			m_pMenu->SetMenuItemChecked( info->m_nMenuID, info->m_hToolInstance && info->m_hToolInstance->GetParent() ? true : false );
 		}
 
 		id = m_Items.Find( "defaultlayout" );
@@ -691,7 +691,7 @@ bool CIFMTool::Init()
 	for ( int i = 0; i < g_ToolMgr.Count(); ++i )
 	{
 		SFMToolManager::SFMToolInfo_t *info = g_ToolMgr.Get( i );
-		windowposmgr->RegisterPanel( info->m_ToolName, info->m_hToolInstance, info->m_bContextMenu );
+		windowposmgr->RegisterPanel( info->m_ToolName, info->m_hToolInstance.Get(), info->m_bContextMenu);
 		RegisterToolWindow( info->m_hToolInstance );
 	}
 

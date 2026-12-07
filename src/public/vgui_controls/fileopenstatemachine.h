@@ -104,14 +104,12 @@ private:
 		STATE_SHOWING_CHECK_OUT_DIALOG,
 		STATE_SHOWING_MAKE_FILE_WRITEABLE_DIALOG,
 		STATE_WRITING_FILE,
-		STATE_SHOWING_PERFORCE_ADD_DIALOG,
 		STATE_SHOWING_OPEN_DIALOG,
 		STATE_READING_FILE,
 	};
 
 	MESSAGE_FUNC_PARAMS( OnFileSelected, "FileSelected", pKeyValues );
 	MESSAGE_FUNC( OnFileSelectionCancelled, "FileSelectionCancelled" );
-	MESSAGE_FUNC_PARAMS( OnPerforceQueryCompleted, "PerforceQueryCompleted", pKeyValues );
 	MESSAGE_FUNC( OnMakeFileWriteable, "MakeFileWriteable" );
 	MESSAGE_FUNC( OnCancelMakeFileWriteable, "CancelMakeFileWriteable" );
 

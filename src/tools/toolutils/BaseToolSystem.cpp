@@ -619,7 +619,8 @@ void CBaseToolSystem::OnKeyBindingHelp()
 void CBaseToolSystem::RegisterToolWindow( vgui::PHandle hPanel )
 {
 	int i = m_Tools.AddToTail( hPanel );
-	m_Tools[i]->SetKeyBindingsContext( m_KeyBindingsHandle );
+	if (m_Tools[i])
+		m_Tools[i]->SetKeyBindingsContext( m_KeyBindingsHandle );
 }
 
 void CBaseToolSystem::UnregisterAllToolWindows()

@@ -136,16 +136,5 @@ private:
 };
 
 
-//-----------------------------------------------------------------------------
-// Show the perforce query dialog
-// The specified keyvalues message will be sent either
-//		1) If you open the file for add/edit
-//		2) If you indicate to not add a file for add but don't hit cancel
-// If a specific perforce action is specified, then the dialog will only
-// be displayed if that action is appropriate
-//-----------------------------------------------------------------------------
-void ShowPerforceQuery( vgui::Panel *pParent, const char *pFileName, vgui::Panel *pActionSignalTarget, KeyValues *pKeyValues, PerforceAction_t actionFilter = PERFORCE_ACTION_NONE );
-
-
 #endif // PERFORCEFILELISTFRAME_H
 

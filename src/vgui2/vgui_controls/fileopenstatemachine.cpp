@@ -197,12 +197,6 @@ void FileOpenStateMachine::WriteFile()
 	}
 
 	m_bWroteFile = true;
-	if ( m_bShowPerforceDialogs )
-	{
-		m_CurrentState = STATE_SHOWING_PERFORCE_ADD_DIALOG;
-		ShowPerforceQuery( GetParent(), m_FileName, this, NULL, PERFORCE_ACTION_FILE_ADD );
-		return;
-	}
 
 	if ( !m_bIsOpeningFile )
 	{
@@ -271,52 +265,11 @@ void FileOpenStateMachine::MakeFileWriteableDialog( )
 	pMessageBox->DoModal();
 }
 
-
-//-----------------------------------------------------------------------------
-// Called when ShowPerforceQuery completes
-//-----------------------------------------------------------------------------
-void FileOpenStateMachine::OnPerforceQueryCompleted( KeyValues *pKeyValues )
-{
-	if ( m_CurrentState == STATE_SHOWING_CHECK_OUT_DIALOG )
-	{
-		if ( pKeyValues->GetInt( "operationPerformed" ) == 0 )
-		{
-			SetCompletionState( FILE_NOT_CHECKED_OUT );
-			return;
-		}
-
-		MakeFileWriteableDialog();
-		return;
-	}
-
-	if ( m_CurrentState == STATE_SHOWING_PERFORCE_ADD_DIALOG )
-	{
-		if ( !m_bIsOpeningFile )
-		{
-			SetCompletionState( SUCCESSFUL );
-			return;
-		}
-
-		OpenFileDialog();
-		return;
-	}
-
-	Assert(0);
-}
-
-
 //-----------------------------------------------------------------------------
 // Used to open a particular file in perforce, and deal with all the lovely dialogs
 //-----------------------------------------------------------------------------
 void FileOpenStateMachine::CheckOutDialog( )
 {
-	if ( m_bShowPerforceDialogs )
-	{
-		m_CurrentState = STATE_SHOWING_CHECK_OUT_DIALOG;
-		ShowPerforceQuery( GetParent(), m_FileName, this, NULL, PERFORCE_ACTION_FILE_EDIT );
-		return;
-	}
-
 	WriteFile();
 }
 

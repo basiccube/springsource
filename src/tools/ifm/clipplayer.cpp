@@ -215,12 +215,17 @@ void CRecordDialog::OnThink()
 	GetTextEntryText( pMapText, pMapName, sizeof( pMapName ) );
 	bool hasMap = !hasDem && pMapName[ 0 ] != 0; // demo recording takes precedence
 
-	pMapLabel->SetEnabled( !hasDem );
-	pMapText->SetEnabled( !hasDem );
-	pMapButton->SetEnabled( !hasDem );
+	if (pMapLabel)
+		pMapLabel->SetEnabled( !hasDem );
+	if (pMapText)
+		pMapText->SetEnabled( !hasDem );
+	if (pMapButton)
+		pMapButton->SetEnabled( !hasDem );
 
-	pDemLabel->SetEnabled( !hasMap );
-	pDemText->SetEnabled( !hasMap );
+	if (pDemLabel)
+		pDemLabel->SetEnabled( !hasMap );
+	if (pDemText)
+		pDemText->SetEnabled( !hasMap );
 
 	bool bRecordCameraPos	= IsButtonSelected( FindChildByName( "RecordCameraPos" ) );
 	bool bRecordCameraRot	= IsButtonSelected( FindChildByName( "RecordCameraRot" ) );
@@ -245,7 +250,8 @@ void CRecordDialog::OnThink()
 	EnableAndSetButtonIfDisabled( FindChildByName( "RecordStationary" ), bRecordPlayers || bRecordProps || bRecordMiscEnts, false );
 
 	bool bRecordNarrationOnly = !bRecordCamera && !bRecordWorld && !bRecordSounds && bRecordNarration;
-	pShotText->SetEnabled( !bRecordNarrationOnly );
+	if (pShotText)
+		pShotText->SetEnabled( !bRecordNarrationOnly );
 	EnableAndSetButtonIfDisabled( FindChildByName( "RecordNarrationFromStart" ), bRecordNarrationOnly, false );
 }
 
