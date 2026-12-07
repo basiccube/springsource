@@ -363,7 +363,9 @@ protected:
 
 		while( (pCurrent = this->GetHistoryValue( iCurrent, fTime )) != NULL )
 		{
+#ifdef _DEBUG
 			Assert( (fTime <= fHeadTime) || (iCurrent == iHead) ); //asserting that head is always newest
+#endif
 
 			if( fTime < fDiscontinuityTime )
 				TransformValue( matTransform, *pCurrent );

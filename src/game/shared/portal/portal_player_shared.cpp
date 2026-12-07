@@ -2280,12 +2280,21 @@ void CPortal_Player::PlayPaintSounds( const PaintPowerChoiceResultArray& touched
 {
 	const char* const soundList[] =
 	{
+		// BOUNCE_POWER
 		"Player.EnterBouncePaint",
 		"Player.ExitBouncePaint",
+		// REFLECT_POWER
 		"Player.EnterStickPaint",
 		"Player.ExitStickPaint",
+		// SPEED_POWER
 		"Player.EnterSpeedPaint",
-		"Player.ExitSpeedPaint"
+		"Player.ExitSpeedPaint",
+		// PORTAL_POWER
+		"Player.EnterStickPaint",
+		"Player.ExitStickPaint",
+		// STICK_POWER
+		"Player.EnterStickPaint",
+		"Player.ExitStickPaint"
 	};
 
 	CRecipientFilter filter;
@@ -2301,13 +2310,20 @@ void CPortal_Player::PlayPaintSounds( const PaintPowerChoiceResultArray& touched
 	// Go through all usable powers and check if we just stepped onto or off of it
 	for( int i = 0; i < PAINT_POWER_TYPE_COUNT - 1; ++i )
 	{
+		int idx = i * 2;
 		// If we're on this power
 		if( isTouchingPower[i] )
 		{
 			// Just stepping onto this power
 			if( m_flTimeSinceLastTouchedPower[i] > sv_paint_trigger_sound_delay.GetFloat() )
 			{
-				EmitSound( filter, this->entindex(), soundList[i*2] );
+				AssertMsg(
+					idx < ARRAYSIZE(soundList),
+					"Paint sound index is out of bounds. Probably forgot to update the array if you added a new paint type."
+				);
+
+				if (idx < ARRAYSIZE(soundList))
+					EmitSound( filter, this->entindex(), soundList[idx] );
 			}
 
 			// Reset timer
@@ -2320,7 +2336,14 @@ void CPortal_Player::PlayPaintSounds( const PaintPowerChoiceResultArray& touched
 			if( m_flTimeSinceLastTouchedPower[i] < sv_paint_trigger_sound_delay.GetFloat() && 
 				m_flTimeSinceLastTouchedPower[i] + gpGlobals->frametime >= sv_paint_trigger_sound_delay.GetFloat() )
 			{
-				EmitSound( filter, this->entindex(), soundList[i*2+1] );
+
+				AssertMsg(
+					idx + 1 < ARRAYSIZE(soundList),
+					"Paint sound index is out of bounds. Probably forgot to update the array if you added a new paint type."
+				);
+
+				if (idx + 1 < ARRAYSIZE(soundList))
+					EmitSound( filter, this->entindex(), soundList[idx + 1] );
 			}
 
 			// Increase timer
@@ -4603,14 +4626,14 @@ Vector CPortal_Player::EyePosition()
 // Purpose: 
 //-----------------------------------------------------------------------------
 // FIXME: Bring this back for DLC2
-#define paintgun_ammo_type 0 //extern ConVar paintgun_ammo_type;
+extern ConVar paintgun_ammo_type;
 void CPortal_Player::ItemPostFrame()
 {
 	BaseClass::ItemPostFrame();
 
 	CBaseCombatWeapon* pActiveWeapon = GetActiveWeapon();
 	if( m_hUseEntity != NULL &&
-		paintgun_ammo_type != PAINT_AMMO_NONE &&
+		paintgun_ammo_type.GetInt() != PAINT_AMMO_NONE &&
 		pActiveWeapon != NULL &&
 		FClassnameIs( pActiveWeapon, "weapon_paintgun" ) )
 	{

@@ -1074,7 +1074,9 @@ void DecodeDataRLE( const uint32* pRLEStart, uint rleCount, SurfaceHandle_t surf
 	}
 
 	Assert( pRLE == pEndOfData );
+#ifdef _DEBUG
 	Assert( pOutput - pOutStart == nDwordCount );
+#endif
 }
 
 

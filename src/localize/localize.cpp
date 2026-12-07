@@ -1432,7 +1432,9 @@ void ConstructStringVArgsInternal_Impl(T* unicodeOutput, int unicodeBufferSizeIn
 				else
 				{
 					// X360TBD: convert string to new %var% format if this assert hits
+#ifdef _DEBUG
 					Assert(argindex == curArgIdx++);
+#endif
 					param = va_arg(argList, T*);
 				}
 

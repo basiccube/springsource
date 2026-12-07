@@ -565,7 +565,9 @@ HIMAGELIST CWaveBrowser::CreateImageList()
 
 	hicon = LoadIcon(GetModuleHandle( 0 ), MAKEINTRESOURCE(IDI_WAV)); 
     slot = ImageList_AddIcon(list, hicon); 
+#ifdef _DEBUG
 	Assert( slot == c++ );
+#endif
 	DeleteObject( hicon );
 
 	/*

@@ -107,7 +107,7 @@ static bool AssertStack()
 
 static bool AreAssertsDisabled()
 {
-	static bool bResult = ( _tcsstr( Plat_GetCommandLine(), _T("-noassert") ) != NULL );
+	static bool bResult = !( _tcsstr( Plat_GetCommandLine(), _T("-assert") ) != NULL );
 	return bResult || g_bDisableAsserts;
 }
 

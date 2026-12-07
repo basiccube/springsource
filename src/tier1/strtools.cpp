@@ -137,10 +137,8 @@ int _V_memcmp (const void *m1, const void *m2, int count)
 int	_V_strlen(const char *str)
 {
 	AssertValidStringPtr(str);
-#ifdef POSIX
 	if ( !str )
 		return 0;
-#endif
 	return strlen( str );
 }
 

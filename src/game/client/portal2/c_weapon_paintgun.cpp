@@ -20,9 +20,8 @@ ConVar cl_erase_stream_color( "cl_erase_stream_color", "255 255 255 0", FCVAR_CH
 ConVar draw_paint_particle_stream( "draw_paint_particle_stream", "0", FCVAR_CHEAT | FCVAR_DEVELOPMENTONLY );
 
 //extern ConVar sv_limit_paint;
-// FIXME: Bring this back for DLC2
-#define paintgun_blobs_per_second	40.f//extern ConVar paintgun_blobs_per_second;
-#define paintgun_ammo_type 0 //extern ConVar paintgun_ammo_type;
+extern ConVar paintgun_blobs_per_second;
+extern ConVar paintgun_ammo_type;
 
 
 static void ChangePaintColor( PaintPowerType power )
@@ -61,9 +60,8 @@ BEGIN_PREDICTION_DATA( C_WeaponPaintGun )
 	DEFINE_PRED_FIELD( m_nPaintAmmo, FIELD_INTEGER, FTYPEDESC_INSENDTABLE ),
 END_PREDICTION_DATA()
 
-//LINK_ENTITY_TO_CLASS( weapon_paintgun, C_WeaponPaintGun );
-//PRECACHE_WEAPON_REGISTER( weapon_paintgun );
-
+LINK_ENTITY_TO_CLASS( weapon_paintgun, C_WeaponPaintGun );
+PRECACHE_WEAPON_REGISTER( weapon_paintgun );
 
 C_WeaponPaintGun::C_WeaponPaintGun()
 	: m_pStreamEffect(0),
@@ -89,10 +87,10 @@ extern float	g_verticalBob;
 void C_WeaponPaintGun::Precache( void )
 {
 	PrecacheParticleSystem( "paint_splat_bounce_01" );
-	// FIXME: Bring back for DLC2
-	//PrecacheParticleSystem( "paint_splat_reflect_01" );
+	PrecacheParticleSystem( "paint_splat_reflect_01" );
 	PrecacheParticleSystem( "paint_splat_speed_01" );
 	PrecacheParticleSystem( "paint_splat_erase_01" );
+	PrecacheParticleSystem( "paint_splat_stick_01" );
 
 	BaseClass::Precache();
 }
@@ -102,7 +100,7 @@ void C_WeaponPaintGun::Spawn( void )
 	BaseClass::Spawn();
 
 	m_flLastThinkTime = gpGlobals->curtime;
-	m_flAccumulatedTime = 1.0f/paintgun_blobs_per_second;
+	m_flAccumulatedTime = 1.0f / paintgun_blobs_per_second.GetFloat();
 	m_nBlobRandomSeed = 0;
 
 	SetNextThink( CLIENT_THINK_ALWAYS );
@@ -325,120 +323,6 @@ C_BaseViewModel *C_WeaponPaintGun::GetEffectViewModel()
 	return pViewModel;
 }
 
-
-void C_WeaponPaintGun::AddViewmodelBob( CBaseViewModel *viewmodel, Vector &origin, QAngle &angles )
-{
-	Vector	forward, right, up;
-	AngleVectors( angles, &forward, &right, &up );
-
-	CalcViewmodelBob();
-
-	C_Portal_Player *pPortalPlayer = ToPortalPlayer( GetOwner() );
-	if ( !pPortalPlayer )
-		return;
-
-	// Apply bob, but scaled down to 40%
-	VectorMA( origin, g_verticalBob * 0.1f, forward, origin );
-
-	// Z bob a bit more
-	origin += g_verticalBob * 0.1f * pPortalPlayer->GetPortalPlayerLocalData().m_Up;
-
-	//move left and right
-	VectorMA( origin, g_lateralBob * 0.8f, right, origin );
-
-	//roll, pitch, yaw
-	float rollAngle = g_verticalBob * 0.5f;
-	VMatrix rotMatrix;
-	Vector rotAxis = CrossProduct( right, up ).Normalized();
-
-	MatrixBuildRotationAboutAxis( rotMatrix, rotAxis, rollAngle );
-	up = rotMatrix * up;
-	forward = rotMatrix * forward;
-	right = rotMatrix * right;
-
-	float pitchAngle = -g_verticalBob * 0.4f;
-	rotAxis = right;
-	MatrixBuildRotationAboutAxis( rotMatrix, rotAxis, pitchAngle );
-	up = rotMatrix * up;
-	forward = rotMatrix * forward;
-
-	float yawAngle = -g_lateralBob * 0.3f;
-	rotAxis = up;
-	MatrixBuildRotationAboutAxis( rotMatrix, rotAxis, yawAngle );
-	forward = rotMatrix * forward;
-
-	VectorAngles( forward, up, angles );	
-}
-
-const float BOB_SCALE_TIME = 1.f;
-float C_WeaponPaintGun::CalcViewmodelBob( void )
-{
-	static	float bobtime;
-	static	float lastbobtime;
-	float	cycle;
-
-	CBasePlayer *player = ToBasePlayer( GetOwner() );
-	//Assert( player );
-
-	//NOTENOTE: For now, let this cycle continue when in the air, because it snaps badly without it
-	if ( ( !gpGlobals->frametime ) || ( player == NULL ) )
-	{
-		//NOTENOTE: We don't use this return value in our case (need to restructure the calculation function setup!)
-		return 0.0f;// just use old value
-	}
-
-
-	//Find the speed of the player
-	float speed = player->GetLocalVelocity().Length();
-
-	speed = clamp( speed, -player->MaxSpeed(), player->MaxSpeed() );
-
-	float bob_offset = RemapVal( speed, 0, player->MaxSpeed(), 0.0f, 1.0f );
-
-	bobtime += gpGlobals->frametime * bob_offset;
-	lastbobtime = gpGlobals->curtime;
-
-	//Calculate the vertical bob
-	cycle = bobtime - (int)(bobtime/HL2_BOB_CYCLE_MAX)*HL2_BOB_CYCLE_MAX;
-	cycle /= HL2_BOB_CYCLE_MAX;
-
-
-	if ( cycle < HL2_BOB_UP )
-	{
-		cycle = M_PI * cycle / HL2_BOB_UP;
-	}
-	else
-	{
-		cycle = M_PI + M_PI*(cycle-HL2_BOB_UP)/(1.0 - HL2_BOB_UP);
-	}
-
-	g_verticalBob = speed*0.005f;
-	g_verticalBob = g_verticalBob*0.3 + g_verticalBob*0.7*sin(cycle);
-
-	g_verticalBob = clamp( g_verticalBob, -7.0f, 4.0f );
-
-	//Calculate the lateral bob
-	cycle = bobtime - (int)(bobtime/HL2_BOB_CYCLE_MAX*2)*HL2_BOB_CYCLE_MAX*2;
-	cycle /= HL2_BOB_CYCLE_MAX*2;
-
-	if ( cycle < HL2_BOB_UP )
-	{
-		cycle = M_PI * cycle / HL2_BOB_UP;
-	}
-	else
-	{
-		cycle = M_PI + M_PI*(cycle-HL2_BOB_UP)/(1.0 - HL2_BOB_UP);
-	}
-
-	g_lateralBob = speed*0.005f;
-	g_lateralBob = g_lateralBob*0.3 + g_lateralBob*0.7*sin(cycle);
-	g_lateralBob = clamp( g_lateralBob, -7.0f, 4.0f );
-
-	//NOTENOTE: We don't use this return value in our case (need to restructure the calculation function setup!)
-	return 0.0f;
-}
-
-
 void C_WeaponPaintGun::SetPaintPower( PaintPowerType type )
 {
 	if( HasPaintPower( type ) )
@@ -462,7 +346,7 @@ void C_WeaponPaintGun::SetPaintPower( PaintPowerType type )
 }
 
 
-static PaintPowerType paintPowersInGunOrder[PAINT_POWER_TYPE_COUNT] = { BOUNCE_POWER, REFLECT_POWER, SPEED_POWER, PORTAL_POWER };
+static PaintPowerType paintPowersInGunOrder[PAINT_POWER_TYPE_COUNT] = { BOUNCE_POWER, REFLECT_POWER, SPEED_POWER, STICK_POWER, PORTAL_POWER };
 
 void C_WeaponPaintGun::CyclePaintPower( bool bForward )
 {
@@ -508,7 +392,7 @@ void C_WeaponPaintGun::CyclePaintPower( bool bForward )
 
 int C_WeaponPaintGun::GetPaintAmmo() const
 {
-	if( paintgun_ammo_type == 2 && m_nCurrentColor >= 0 && m_nCurrentColor < PAINT_POWER_TYPE_COUNT)
+	if( paintgun_ammo_type.GetInt() == 2 && m_nCurrentColor >= 0 && m_nCurrentColor < PAINT_POWER_TYPE_COUNT)
 	{
 		return m_PaintAmmoPerType[m_nCurrentColor];
 	}
@@ -528,9 +412,8 @@ static void NextPaint()
 		pPaintGun->CyclePaintPower( true );
 	}
 }
-// FIXME: Bring this back for DLC2
-//static ConCommand nextpaint( "nextpaint", NextPaint );
 
+static ConCommand nextpaint( "nextpaint", NextPaint );
 
 static void PrevPaint()
 {
@@ -544,15 +427,14 @@ static void PrevPaint()
 		pPaintGun->CyclePaintPower( false );
 	}
 }
-// FIXME: Bring this back for DLC2
-//static ConCommand prevpaint( "prevpaint", PrevPaint );
 
+static ConCommand prevpaint( "prevpaint", PrevPaint );
 
 static void ChangePaintTo( const CCommand& args )
 {
 	if ( args.ArgC() != 2 )
 	{
-		DevMsg("changepaintto bounce,speed,portal");// FIXME: Bring back for DLC2 ,reflect");
+		DevMsg("changepaintto bounce,speed,stick,portal,reflect");
 		return;
 	}
 
@@ -564,15 +446,18 @@ static void ChangePaintTo( const CCommand& args )
 	{
 		ChangePaintColor( SPEED_POWER );
 	}
+	else if ( V_stricmp( args[1], "stick" ) == 0 )
+	{
+		ChangePaintColor( STICK_POWER );
+	}
 	else if ( V_stricmp( args[1], "portal" ) == 0 )
 	{
 		ChangePaintColor( PORTAL_POWER );
 	}
-	// FIXME: Bring back for DLC2
-	/*else if ( V_stricmp( args[1], "reflect" ) == 0 )
+	else if ( V_stricmp( args[1], "reflect" ) == 0 )
 	{
 		ChangePaintColor( REFLECT_POWER );
-	}*/
+	}
 }
-// FIXME: Bring this back for DLC2
-//static ConCommand changepaintto("changepaintto", ChangePaintTo );
+
+static ConCommand changepaintto("changepaintto", ChangePaintTo );

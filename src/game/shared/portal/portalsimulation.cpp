@@ -2004,7 +2004,9 @@ void CPortalSimulator::ReleasePhysicsOwnership( CBaseEntity *pEntity, bool bCont
 					if( m_pLinkedPortal->m_InternalData.Simulation.Dynamic.ShadowClones.FromLinkedPortal[i]->GetClonedEntity() == pEntity )
 					{
 						CPhysicsShadowClone *pClone = m_pLinkedPortal->m_InternalData.Simulation.Dynamic.ShadowClones.FromLinkedPortal[i];
+#ifdef _DEBUG
 						AssertMsg( bFoundAlready == false, "Multiple clones to linked portal found." );
+#endif
 						DBG_CODE_NOSCOPE( bFoundAlready = true; );
 						DBG_CODE_NOSCOPE( szLastFoundMarker = pClone->m_szDebugMarker );
 

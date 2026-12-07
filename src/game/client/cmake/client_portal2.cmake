@@ -112,10 +112,10 @@ set(CLIENT_PORTAL2_PAINT_SRC
 	portal2/paint_hud_paint_ammo.cpp
 	
 	# Paint HUD
-	#portal2/paint_hud_paint_icon.cpp
-	#portal2/paint_hud_paint_gun_powers_indicator.cpp
-	#portal2/paint_hud_paint_indicator.cpp
-	#portal2/paint_hud_swap_guns_indicator.cpp
+	portal2/paint_hud_paint_icon.cpp
+	portal2/paint_hud_paint_gun_powers_indicator.cpp
+	portal2/paint_hud_paint_indicator.cpp
+	portal2/paint_hud_swap_guns_indicator.cpp
 )
 
 set(CLIENT_PORTAL2_LEADERBOARD_SRC

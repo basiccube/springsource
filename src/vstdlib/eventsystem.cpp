@@ -85,8 +85,10 @@ CEventQueue::CEventQueue()
 
 CEventQueue::~CEventQueue()
 {
+#ifdef _DEBUG
 	Assert( !m_bIsProcessingEvents );
 	Assert( !m_bIsDiscardingEvents );
+#endif
 	Cleanup();
 }
 
@@ -124,7 +126,9 @@ void CEventQueue::PostEvent( CFunctorCallback *pCallback, CFunctorData *pData )
 //-----------------------------------------------------------------------------
 void CEventQueue::DiscardEvents( CFunctorCallback *pCallback )
 {
+#ifdef _DEBUG
 	Assert( !m_bIsProcessingEvents );
+#endif
 
 #ifdef _DEBUG
 	m_bIsDiscardingEvents = true;
@@ -143,8 +147,10 @@ void CEventQueue::DiscardEvents( CFunctorCallback *pCallback )
 //-----------------------------------------------------------------------------
 void CEventQueue::ProcessEvents( )
 {
+#ifdef _DEBUG
 	Assert( !m_bIsProcessingEvents );
 	Assert( !m_bIsDiscardingEvents );
+#endif
 
 #ifdef _DEBUG
 	m_bIsProcessingEvents = true;

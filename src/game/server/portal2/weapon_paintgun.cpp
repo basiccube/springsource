@@ -28,7 +28,7 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#define paintgun_blobs_per_second	40.f//extern ConVar paintgun_blobs_per_second;
+extern ConVar paintgun_blobs_per_second;
 //extern ConVar max_paint;
 //extern ConVar sv_limit_paint;
 
@@ -75,9 +75,8 @@ BEGIN_DATADESC( CWeaponPaintGun )
 
 END_DATADESC()
 
-//LINK_ENTITY_TO_CLASS( weapon_paintgun, CWeaponPaintGun );
-//PRECACHE_WEAPON_REGISTER( weapon_paintgun );
-
+LINK_ENTITY_TO_CLASS( weapon_paintgun, CWeaponPaintGun );
+PRECACHE_WEAPON_REGISTER( weapon_paintgun );
 
 CWeaponPaintGun::CWeaponPaintGun()
 	: m_nCurrentColor( NO_POWER ),
@@ -136,7 +135,7 @@ void CWeaponPaintGun::Spawn()
 	//SetNextThink( gpGlobals->curtime );
 	SetContextThink( &CWeaponPaintGun::PaintGunThink, gpGlobals->curtime, PAINT_GUN_THINK_CONTEXT );
 
-	m_flAccumulatedTime = 1.0f/paintgun_blobs_per_second;
+	m_flAccumulatedTime = 1.0f / paintgun_blobs_per_second.GetFloat();
 	m_nBlobRandomSeed = 0;
 
 	CreatePaintStreams();
@@ -179,10 +178,10 @@ void CWeaponPaintGun::Precache()
 	PrecacheScriptSound( "NPC_CScanner.DiveBombFlyby" );
 
 	PrecacheParticleSystem( "paint_splat_bounce_01" );
-	// FIXME: Bring this back for DLC2
-	//PrecacheParticleSystem( "paint_splat_reflect_01" );
+	PrecacheParticleSystem( "paint_splat_reflect_01" );
 	PrecacheParticleSystem( "paint_splat_speed_01" );
 	PrecacheParticleSystem( "paint_splat_erase_01" );
+	PrecacheParticleSystem( "paint_splat_stick_01" );
 
 	BaseClass::Precache();
 }
@@ -356,11 +355,15 @@ static void GiveAllPaintPowers()
 			pPaintGun->ActivatePaint(BOUNCE_POWER);
 			pPaintGun->ActivatePaint(SPEED_POWER);
 			pPaintGun->ActivatePaint(PORTAL_POWER);
-			//pPaintGun->ActivatePaint(REFLECT_POWER);
+			pPaintGun->ActivatePaint(REFLECT_POWER);
+			pPaintGun->ActivatePaint(STICK_POWER);
+
 			PaintPowerPickup( BOUNCE_POWER, pPlayer );
 			PaintPowerPickup( SPEED_POWER, pPlayer );
 			PaintPowerPickup( PORTAL_POWER, pPlayer );
-			//PaintPowerPickup( REFLECT_POWER, pPlayer );
+			PaintPowerPickup( REFLECT_POWER, pPlayer );
+			PaintPowerPickup( STICK_POWER, pPlayer );
+
 			pPaintGun->SetCurrentPaint( BOUNCE_POWER );
 		}
 
@@ -368,5 +371,4 @@ static void GiveAllPaintPowers()
 	}
 }
 
-// FIXME: Bring this back for DLC2
-//static ConCommand giveallpaintpowers( "giveallpaintpowers", GiveAllPaintPowers );
+static ConCommand giveallpaintpowers( "giveallpaintpowers", GiveAllPaintPowers );

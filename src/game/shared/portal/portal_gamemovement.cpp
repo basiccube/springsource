@@ -1301,10 +1301,6 @@ void CPortalGameMovement::CategorizePosition( void )
 			{
 				bRampLaunch = true;
 
-#if defined CLIENT_DLL
-				STEAMWORKS_TESTSECRET();
-#endif
-
 				// Compute normalized forward direction in tangent plane of the ramp
 				const Vector vWishDirection = mv->m_vecVelocity;
 				const Vector vTangentRight = CrossProduct( vWishDirection, vPrevGroundNormal );

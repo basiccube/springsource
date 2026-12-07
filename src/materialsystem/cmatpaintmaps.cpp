@@ -27,16 +27,16 @@ static void RegisterPaintColors()
 	// These ConVar are defined in src/game/shared/portal/paint_color_manager.cpp
 	static ConVarRef speed_paint_color( "speed_paint_color" );
 	static ConVarRef bounce_paint_color( "bounce_paint_color" );
-	// FIXME: Bring this back for DLC2
-	//static ConVarRef reflect_paint_color( "reflect_paint_color" );
+	static ConVarRef reflect_paint_color( "reflect_paint_color" );
+	static ConVarRef stick_paint_color( "stick_paint_color" );
 	static ConVarRef portal_paint_color( "portal_paint_color" );
 	static ConVarRef erase_color( "erase_color" );
 
 	g_PaintColors[SPEED_POWER]		= speed_paint_color.GetColor();
 	g_PaintColors[BOUNCE_POWER]		= bounce_paint_color.GetColor();
 	g_PaintColors[PORTAL_POWER]		= portal_paint_color.GetColor();
-	// FIXME: Bring this back for DLC2
-	g_PaintColors[REFLECT_POWER]	= portal_paint_color.GetColor(); //reflect_paint_color.GetColor();
+	g_PaintColors[REFLECT_POWER]	= reflect_paint_color.GetColor();
+	g_PaintColors[STICK_POWER]	= stick_paint_color.GetColor();
 	g_PaintColors[NO_POWER]			= erase_color.GetColor();
 }
 

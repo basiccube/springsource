@@ -352,8 +352,10 @@ HIMAGELIST CVCDBrowser::CreateImageList()
 #endif
 
 	hicon = LoadIcon(GetModuleHandle( 0 ), MAKEINTRESOURCE(IDI_VCD)); 
-    slot = ImageList_AddIcon(list, hicon); 
+    slot = ImageList_AddIcon(list, hicon);
+#ifdef _DEBUG
 	Assert( slot == c++ );
+#endif
 	DeleteObject( hicon );
 
 	return list;

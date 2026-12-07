@@ -267,11 +267,11 @@ KeyValues3 *CKeyValues3Cluster::Get( int nIndex )
 //--------------------------------------------------------------------------------------------------
 int CKeyValues3Cluster::GetIndexForKV3( const KeyValues3 *pKV3 )
 {
-	if ( !Verify( pKV3 >= m_Values ) )
+	if ( !( pKV3 >= m_Values ) )
 		return -1;
 
 	size_t nIndex = ( pKV3 - m_Values );
-	if ( !Verify( nIndex < KV3_CLUSTER_VALUE_COUNT ) )
+	if ( !( nIndex < KV3_CLUSTER_VALUE_COUNT ) )
 		return -1;
 
 	return (int)nIndex;
@@ -283,7 +283,7 @@ int CKeyValues3Cluster::GetIndexForKV3( const KeyValues3 *pKV3 )
 CKeyValues3Metadata *CKeyValues3Cluster::GetMetadataForKV3( const KeyValues3 *pKV3 )
 {
 	int nIndex = GetIndexForKV3( pKV3 );
-	if ( !Verify( nIndex != -1 ) )
+	if ( !( nIndex != -1 ) )
 		return nullptr;
 
 	if ( !m_pMetadata )
@@ -1788,7 +1788,7 @@ bool KeyValues3::HasMetadata() const
 int KeyValues3::Metadata_GetLineNumber() const
 {
 	CKeyValues3Metadata *pMeta = Internal_GetMetadata( nullptr );
-	if ( !Verify( pMeta ) )
+	if ( !( pMeta ) )
 		return -1;
 
 	return pMeta->m_nLineNumber;
@@ -1800,7 +1800,7 @@ int KeyValues3::Metadata_GetLineNumber() const
 const char *KeyValues3::Metadata_GetFilename() const
 {
 	CKeyValues3Metadata *pMeta = Internal_GetMetadata( nullptr );
-	if ( !Verify( pMeta ) )
+	if ( !( pMeta ) )
 		return "";
 
 	return pMeta->m_File.String();
@@ -1813,7 +1813,7 @@ void KeyValues3::Metadata_SetFileLineNumber( const char *pFilename, int nLine ) 
 {
 	CKeyValues3Context *pContext = nullptr;
 	CKeyValues3Metadata *pMeta = Internal_GetMetadata( &pContext );
-	if ( !Verify( pMeta ) )
+	if ( !( pMeta ) )
 		return;
 
 	pMeta->m_File = pContext->Impl().m_Symbols.AddString( pFilename );

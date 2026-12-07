@@ -881,7 +881,9 @@ namespace OptimizedModel
 			bool ok = 
 #endif
 				AllocateHardwareBonesForFace( pSeedFace );
+#ifdef _DEBUG
 			Assert( ok );
+#endif
 
 			// Eat up face recursively by flood-filling around the model until
 			// we run out of bones on the hardware.

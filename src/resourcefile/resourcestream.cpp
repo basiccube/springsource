@@ -47,7 +47,9 @@ CResourceStream::~CResourceStream()
 	BOOL bOk = 
 #endif
 		VirtualFree( m_pData, 0, MEM_RELEASE );
+#ifdef _DEBUG
 	Assert( bOk );
+#endif
 #endif
 }
 

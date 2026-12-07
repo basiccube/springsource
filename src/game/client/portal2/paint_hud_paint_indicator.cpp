@@ -9,21 +9,22 @@
 #include <vgui/IVgui.h>
 #include <vgui/ISurface.h>
 #include "view.h"
+#include <hudelement.h>
 #include "debugoverlay_shared.h"
 #include "fmtstr.h"
 
-#include "c_paint_player.h"
+#include "c_portal_player.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
 using namespace vgui;
 
-ConVar cl_hud_show_paint_indicator( "cl_hud_show_paint_indicator", "0", FCVAR_DEVELOPMENTONLY );
-ConVar cl_hud_paint_indicator_fade_time( "cl_hud_paint_indicator_fade_time", "0.5f", FCVAR_DEVELOPMENTONLY );
-ConVar cl_hud_paint_indicator_start_alpha( "cl_hud_paint_indicator_start_alpha", "200", FCVAR_DEVELOPMENTONLY );
-ConVar cl_hud_paint_indicator_show_outline( "cl_hud_paint_indicator_show_outline", "1", FCVAR_DEVELOPMENTONLY );
-ConVar cl_hud_debug_paint_indicator( "cl_hud_debug_paint_indicator", "0", FCVAR_DEVELOPMENTONLY );
+ConVar cl_hud_show_paint_indicator( "cl_hud_show_paint_indicator", "0" );
+ConVar cl_hud_paint_indicator_fade_time( "cl_hud_paint_indicator_fade_time", "0.5f" );
+ConVar cl_hud_paint_indicator_start_alpha( "cl_hud_paint_indicator_start_alpha", "200" );
+ConVar cl_hud_paint_indicator_show_outline( "cl_hud_paint_indicator_show_outline", "1" );
+ConVar cl_hud_debug_paint_indicator( "cl_hud_debug_paint_indicator", "0" );
 
 enum PaintIndicatorLocation
 {
@@ -134,20 +135,20 @@ void CHUDPaintIndicator::OnTick( void )
 	UpdatePaintLocations( flDeltaTime );
 	m_flLastTickTime = gpGlobals->curtime;
 
-	C_Paint_Player *pPlayer = C_Paint_Player::GetLocalPaintPlayer();
+	C_Portal_Player *pPlayer = C_Portal_Player::GetLocalPortalPlayer();
 
 	if( pPlayer )
 	{
-		const C_PaintPlayerLocalData &playerData = pPlayer->GetPaintPlayerLocalData();
+		const C_PortalPlayerLocalData &playerData = pPlayer->GetPortalPlayerLocalData();
 		m_vecPlayerUp = playerData.m_Up;
 
 		//Add all the valid paint power locations
 		for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )
 		{
-			if( playerData.m_PaintPowerHudInfoValidity[i] )
-			{
-				AddPaintLocation( playerData.m_PaintPowerHudInfoPosition[i], playerData.m_PaintPowerHudInfoNormal[i], (PaintPowerType)( i ) );
-			}
+			//if( playerData.m_PaintPowerHudInfoValidity[i] )
+			//{
+			//	AddPaintLocation( playerData.m_PaintPowerHudInfoPosition[i], playerData.m_PaintPowerHudInfoNormal[i], (PaintPowerType)( i ) );
+			//}
 		}
 	}
 }

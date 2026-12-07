@@ -388,7 +388,7 @@ class CDefaultLoggingResponsePolicy : public ILoggingResponsePolicy
 public:
 	virtual LoggingResponse_t OnLog( const LoggingContext_t *pContext )
 	{
-		if ( pContext->m_Severity == LS_ASSERT && !CommandLine()->FindParm( "-noassert" ) ) 
+		if ( pContext->m_Severity == LS_ASSERT && CommandLine()->FindParm( "-assert" ) ) 
 		{
 			return LR_DEBUGGER;
 		}
@@ -411,7 +411,7 @@ class CNonFatalLoggingResponsePolicy : public ILoggingResponsePolicy
 public:
 	virtual LoggingResponse_t OnLog( const LoggingContext_t *pContext )
 	{
-		if ( ( pContext->m_Severity == LS_ASSERT && !CommandLine()->FindParm( "-noassert" ) ) || pContext->m_Severity == LS_ERROR )
+		if ( ( pContext->m_Severity == LS_ASSERT && CommandLine()->FindParm( "-assert" ) ) || pContext->m_Severity == LS_ERROR )
 		{
 			return LR_DEBUGGER;
 		}

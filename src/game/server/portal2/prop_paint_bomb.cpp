@@ -99,6 +99,9 @@ void CPropPaintBomb::Precache( void )
 	case REFLECT_POWER:
 		PrecacheParticleSystem( "paint_bomb_stick" );
 		break;
+	case STICK_POWER:
+		PrecacheParticleSystem( "paint_bomb_stick" );
+		break;
 	default:
 		PrecacheParticleSystem( "paint_bomb_erase" );
 	}
@@ -213,6 +216,9 @@ void DispatchDryBombParticleEffect( const Vector& pos, PaintPowerType paintType,
 		DispatchParticleEffect( "paint_bomb_speed", pos, angSplash );
 		break;
 	case REFLECT_POWER:
+		DispatchParticleEffect( "paint_bomb_stick", pos, angSplash );
+		break;
+	case STICK_POWER:
 		DispatchParticleEffect( "paint_bomb_stick", pos, angSplash );
 		break;
 	case PORTAL_POWER:
@@ -436,28 +442,32 @@ void CreatePaintBomb( PaintPowerType paintType )
 	CBaseEntity::SetAllowPrecache( bAllowPrecache );
 }
 
-CON_COMMAND_F( ent_create_paint_bomb_jump, "Creates a paint bomb with the jump paint paint power", FCVAR_CHEAT )
+CON_COMMAND_F( ent_create_paint_bomb_jump, "Creates a paint bomb with the jump paint power", FCVAR_CHEAT )
 {
 	CreatePaintBomb( BOUNCE_POWER );
 }
 
-CON_COMMAND_F( ent_create_paint_bomb_speed, "Creates a paint bomb with the speed paint paint power", FCVAR_CHEAT )
+CON_COMMAND_F( ent_create_paint_bomb_speed, "Creates a paint bomb with the speed paint power", FCVAR_CHEAT )
 {
 	CreatePaintBomb( SPEED_POWER );
 }
 
-// FIXME: Bring this back for DLC2
-//CON_COMMAND_F( ent_create_paint_bomb_reflect, "Creates a paint bomb with the reflect paint paint power", FCVAR_CHEAT )
-//{
-//	CreatePaintBomb( REFLECT_POWER );
-//}
+CON_COMMAND_F( ent_create_paint_bomb_reflect, "Creates a paint bomb with the reflect paint power", FCVAR_CHEAT )
+{
+	CreatePaintBomb( REFLECT_POWER );
+}
 
-CON_COMMAND_F( ent_create_paint_bomb_portal, "Creates a paint bomb with the portal paint paint power", FCVAR_CHEAT )
+CON_COMMAND_F( ent_create_paint_bomb_stick, "Creates a paint bomb with the stick paint power", FCVAR_CHEAT )
+{
+	CreatePaintBomb( STICK_POWER );
+}
+
+CON_COMMAND_F( ent_create_paint_bomb_portal, "Creates a paint bomb with the portal paint power", FCVAR_CHEAT )
 {
 	CreatePaintBomb( PORTAL_POWER );
 }
 
-CON_COMMAND_F( ent_create_paint_bomb_erase, "Creates a paint bomb with the erase paint paint power", FCVAR_CHEAT )
+CON_COMMAND_F( ent_create_paint_bomb_erase, "Creates a paint bomb with the erase paint power", FCVAR_CHEAT )
 {
 	CreatePaintBomb( NO_POWER );
 }

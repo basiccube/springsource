@@ -2665,7 +2665,9 @@ void UTIL_TransformInterpolatedAngle( CInterpolatedVar< QAngle > &qInterped, mat
 
 	while( (pCurrent = qInterped.GetHistoryValue( iCurrent, fTime )) != NULL )
 	{
+#ifdef _DEBUG
 		Assert( (fTime <= fHeadTime) || (iCurrent == iHead) ); //asserting that head is always newest
+#endif
 		
 		if( fTime < fUpToTime )
 			*pCurrent = TransformAnglesToWorldSpace( *pCurrent, matTransform );
@@ -2700,7 +2702,9 @@ void UTIL_TransformInterpolatedPosition( CInterpolatedVar< Vector > &vInterped, 
 
 	while( (pCurrent = vInterped.GetHistoryValue( iCurrent, fTime )) != NULL )
 	{
+#ifdef _DEBUG
 		Assert( (fTime <= fHeadTime) || (iCurrent == iHead) );
+#endif
 
 		if( fTime < fUpToTime )
 		{

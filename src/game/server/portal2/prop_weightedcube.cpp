@@ -1153,6 +1153,7 @@ void CPropWeightedCube::SetPaintedMaterial( PaintPowerType paintType )
 		}
 		case PORTAL_POWER:
 		case REFLECT_POWER:
+		case STICK_POWER:
 		case NO_POWER:
 		default:
 		{

@@ -568,7 +568,9 @@ void CPortalMPGameRules::CreateStandardEntities( void )
 	CBaseEntity *pEnt = 
 #endif
 		CBaseEntity::Create( "portalmp_gamerules", vec3_origin, vec3_angle );
+#ifdef _DEBUG
 	Assert( pEnt );
+#endif
 	
 	// Create stats entities
 	CPortalMPStats::InitPortalMPStats();

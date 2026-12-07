@@ -10,8 +10,8 @@
 #include <vgui/IVgui.h>
 #include <vgui/ISurface.h>
 
-#include "paint_player_shared.h"
-#include "c_paint_player.h"
+#include "portal_player_shared.h"
+#include "c_portal_player.h"
 #include "paint_color_manager.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -19,8 +19,8 @@
 
 using namespace vgui;
 
-ConVar cl_hud_paint_icon_fade_timer( "cl_hud_paint_icon_fade_timer", "0.5f", FCVAR_DEVELOPMENTONLY );
-ConVar cl_hud_show_paint_icons( "cl_hud_show_paint_icons", "0", FCVAR_DEVELOPMENTONLY );
+ConVar cl_hud_paint_icon_fade_timer( "cl_hud_paint_icon_fade_timer", "0.5f" );
+ConVar cl_hud_show_paint_icons( "cl_hud_show_paint_icons", "0" );
 
 class CHUDPaintIcons : public CHudElement, public EditablePanel
 {
@@ -66,8 +66,10 @@ CHUDPaintIcons::CHUDPaintIcons( const char *pElementName )
 	SetVisible(false);
 
 	m_pPaintImage[BOUNCE_POWER] = new vgui::ImagePanel( this, "PaintBounceImage" );
-	m_pPaintImage[STICK_POWER] = new vgui::ImagePanel( this, "PaintStickImage" );
+	m_pPaintImage[REFLECT_POWER] = new vgui::ImagePanel( this, "PaintReflectImage" );
 	m_pPaintImage[SPEED_POWER] = new vgui::ImagePanel( this, "PaintSpeedImage" );
+	m_pPaintImage[PORTAL_POWER] = new vgui::ImagePanel( this, "PaintPortalImage" );
+	m_pPaintImage[STICK_POWER] = new vgui::ImagePanel( this, "PaintStickImage" );
 
 	for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )
 	{
@@ -130,18 +132,18 @@ void CHUDPaintIcons::OnTick( void )
 	}
 
 	//Check the active power on the paint player
-	C_Paint_Player *pPaintPlayer = ToPaintPlayer( C_BasePlayer::GetLocalPlayer() );
+	C_Portal_Player *pPortalPlayer = ToPortalPlayer( C_BasePlayer::GetLocalPlayer() );
 
-	if( pPaintPlayer )
+	if( pPortalPlayer )
 	{
-		const C_PaintPlayerLocalData& localData = pPaintPlayer->GetPaintPlayerLocalData();
+		const C_PortalPlayerLocalData& localData = pPortalPlayer->GetPortalPlayerLocalData();
 
 		// Reset the time for all active powers
-		for( unsigned i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )
-		{
-			if( localData.m_PaintPowerHudInfoValidity[i] )
-				m_fImageTimers[i] = cl_hud_paint_icon_fade_timer.GetFloat();
-		}
+		//for( unsigned i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )
+		//{
+		//	if( localData.m_PaintPowerHudInfoValidity[i] )
+		//		m_fImageTimers[i] = cl_hud_paint_icon_fade_timer.GetFloat();
+		//}
 
 		// Reset the time for bounce and speed if they are deactivating in the air.
 		// The bounce HUD icon needs to stay around long enough to be noticed, and
@@ -183,10 +185,8 @@ void CHUDPaintIcons::ApplySchemeSettings( IScheme *pScheme )
 
 void CHUDPaintIcons::HideAllPaintIcons()
 {
-	//for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i)
-	//{
-	//	m_pPaintImage[i]->SetVisible( false );
-	//}
+	for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i)
+		m_pPaintImage[i]->SetVisible( false );
 }
 
 

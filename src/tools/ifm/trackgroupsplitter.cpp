@@ -630,7 +630,9 @@ void CTrackGroupSplitter::AddTimeline( CClipTimeline *pClipTimeLine )
 	for ( nInsertBefore = 0; nInsertBefore < nCount; ++nInsertBefore )
 	{
 		CDmeTrackGroup *pCurrTrackGroup = GetTrackGroup( nInsertBefore );
+#ifdef _DEBUG
 		Assert( pCurrTrackGroup->GetOwnerClip() == pOwnerClip );
+#endif
 		int nCurrTrackGroupIndex = ComputeTrackGroupIndex( pCurrTrackGroup );
 		Assert( nTrackGroupIndex != nCurrTrackGroupIndex ); 
 		if ( nTrackGroupIndex < nCurrTrackGroupIndex )

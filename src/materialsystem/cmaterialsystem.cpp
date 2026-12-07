@@ -2792,6 +2792,9 @@ bool CMaterialSystem::IsMaterialLoaded( char const *pMaterialName )
 //-----------------------------------------------------------------------------
 IMaterial* CMaterialSystem::FindMaterial( char const *pMaterialName, const char *pTextureGroupName, bool bComplain, const char *pComplainPrefix )
 {
+	if (!pMaterialName)
+		return g_pErrorMaterial->GetQueueFriendlyVersion();
+
 	if ( g_pResourceAccessControl )
 	{
 		if ( !g_pResourceAccessControl->IsAccessAllowed( RESOURCE_MATERIAL, pMaterialName ) )

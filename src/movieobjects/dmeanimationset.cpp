@@ -986,7 +986,9 @@ void CDmeAnimationSet::MovePresetGroupInFrontOf( CDmePresetGroup *pPresetGroup, 
 #endif
 
 	int nEnd = pInFrontOf ? FindPresetGroupIndex( pInFrontOf ) : m_PresetGroups.Count();
+#ifdef _DEBUG
 	Assert( nStart >= 0 && nEnd >= 0 );
+#endif
 
 	RemovePresetGroup( pPresetGroup );
 	if ( nEnd > m_PresetGroups.Count() )

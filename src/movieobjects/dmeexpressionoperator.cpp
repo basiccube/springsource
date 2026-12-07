@@ -27,7 +27,9 @@ void TestCalculator( const char *expr, float answer )
 	bool success =
 #endif
 		calc.Evaluate( result );
+#ifdef _DEBUG
 	Assert( success && ( result == answer ) );
+#endif
 }
 
 void TestCalculator( const char *expr, float answer, const char *var, float value )
@@ -40,7 +42,9 @@ void TestCalculator( const char *expr, float answer, const char *var, float valu
 	bool success =
 #endif
 		calc.Evaluate( result );
+#ifdef _DEBUG
 	Assert( success && ( result == answer ) );
+#endif
 }
 
 void TestCalculator()

@@ -17,6 +17,7 @@
 #include "tier0/memdbgon.h"
 
 ConVar cl_hud_paint_gun_powers_indicator_show_current("cl_hud_paint_gun_powers_indicator_show_current", "0" );
+ConVar cl_hud_draw_paint_gun_powers_indicator("cl_hud_draw_paint_gun_powers_indicator", "0");
 
 using namespace vgui;
 
@@ -60,8 +61,10 @@ CHUDPaintGunPowersIndicator::CHUDPaintGunPowersIndicator( const char *pElementNa
 
 	//Set the images for the paint gun power indicators
 	m_pPaintImage[BOUNCE_POWER] = new ImagePanel( this, "BouncePaintIndicator" );
-	m_pPaintImage[STICK_POWER] = new ImagePanel( this, "StickPaintIndicator" );
+	m_pPaintImage[REFLECT_POWER] = new ImagePanel( this, "ReflectPaintIndicator" );
 	m_pPaintImage[SPEED_POWER] = new ImagePanel( this, "SpeedPaintIndicator" );
+	m_pPaintImage[PORTAL_POWER] = new ImagePanel( this, "PortalPaintIndicator" );
+	m_pPaintImage[STICK_POWER] = new ImagePanel(this, "StickPaintIndicator");
 
 	for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )
 	{
@@ -93,6 +96,9 @@ bool CHUDPaintGunPowersIndicator::ShouldDraw( void )
 			return false;
 		}
 	}
+
+	if (!cl_hud_draw_paint_gun_powers_indicator.GetBool())
+		return false;
 
 	return CHudElement::ShouldDraw();
 }
@@ -176,7 +182,7 @@ void CHUDPaintGunPowersIndicator::VidInit( void )
 void CHUDPaintGunPowersIndicator::DimPaintPower( PaintPowerType paintPower )
 {
 	Color drawColor = m_pPaintImage[paintPower]->GetDrawColor();
-	drawColor[3] = 0;
+	drawColor[3] = 96;
 
 	m_pPaintImage[paintPower]->SetDrawColor( drawColor );
 }

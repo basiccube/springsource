@@ -461,8 +461,11 @@ int CriteriaSet::InterceptWorldSetContexts( CriteriaSet * RESTRICT pFrom, Criter
 			rewrite.AppendCriteria( pFrom->GetNameSymbol(i), pFrom->GetValue(i), pFrom->GetWeight(i) );
 		}
 	}
+
+#ifdef _DEBUG
 	AssertMsg2( pSetOnWorld->GetCount() == nPrefixedContexts, "Count of $ persistent RR contexts is inconsistent (%d vs %d)! Call Elan.",
 		pSetOnWorld->GetCount(), nPrefixedContexts	);
+#endif
 
 	pFrom->m_nNumPrefixedContexts = 0;
 	pFrom->m_Lookup.Swap(rewrite.m_Lookup);

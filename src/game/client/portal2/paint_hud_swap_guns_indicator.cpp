@@ -10,7 +10,7 @@
 #include <vgui/IVgui.h>
 #include <vgui/ISurface.h>
 
-#include "c_paint_player.h"
+#include "c_portal_player.h"
 #include "view.h"
 
 // memdbgon must be the last include file in a .cpp file!!!
@@ -115,7 +115,7 @@ void CHUDSwapGunsIndicator::OnTick( void )
 	//For all the players
 	for( int i = 1; i <= gpGlobals->maxClients; ++i )
 	{
-		C_Paint_Player *pOtherPlayer = ToPaintPlayer( UTIL_PlayerByIndex( i ) );
+		C_Portal_Player *pOtherPlayer = ToPortalPlayer( UTIL_PlayerByIndex( i ) );
 
 		//If the other player does not exist or if the other player is the local player
 		if( pOtherPlayer == NULL || pOtherPlayer == C_BasePlayer::GetLocalPlayer() )

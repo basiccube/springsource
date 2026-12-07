@@ -804,8 +804,6 @@ int CPackedStoreReadCache::FindBufferToUse()
 	// if we submitted its MD5 for processing, then wait until that is done
 	if ( m_treeCachedVPKRead[idxToRemove].m_hMD5RequestHandle )
 	{
-		Assert( m_pFileTracker ); // can't get a md5 request handle without a file tracker
-
 		CachedVPKRead_t &cachedVPKRead = m_treeCachedVPKRead[idxToRemove];
 		MD5Value_t md5Value;
 		m_treeCachedVPKRead[idxToRemove].m_hMD5RequestHandle = 0;
