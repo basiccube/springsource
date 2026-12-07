@@ -87,6 +87,10 @@ private:
 	virtual PaintPowerState ActivateBouncePower( PaintPowerInfo_t& powerInfo );
 	virtual PaintPowerState UseBouncePower( PaintPowerInfo_t& powerInfo );
 	virtual PaintPowerState DeactivateBouncePower( PaintPowerInfo_t& powerInfo );
+
+	virtual PaintPowerState ActivateStickPower( PaintPowerInfo_t& powerInfo );
+	virtual PaintPowerState UseStickPower( PaintPowerInfo_t& powerInfo );
+	virtual PaintPowerState DeactivateStickPower( PaintPowerInfo_t& powerInfo );
 };
 
 
@@ -462,6 +466,26 @@ int PropPaintPowerUser<BasePropType>::GetSpeedMaterialIndex()
 {
 	static int s_SpeedMaterialIndex = physprops->GetSurfaceIndex( "ice" );
 	return s_SpeedMaterialIndex;
+}
+
+template< typename BasePropType >
+PaintPowerState PropPaintPowerUser<BasePropType>::ActivateStickPower( PaintPowerInfo_t& powerInfo )
+{
+	return ACTIVE_PAINT_POWER;
+}
+
+
+template< typename BasePropType >
+PaintPowerState PropPaintPowerUser<BasePropType>::UseStickPower( PaintPowerInfo_t& powerInfo )
+{
+	return ACTIVE_PAINT_POWER;
+}
+
+
+template< typename BasePropType >
+PaintPowerState PropPaintPowerUser<BasePropType>::DeactivateStickPower( PaintPowerInfo_t& powerInfo )
+{
+	return INACTIVE_PAINT_POWER;
 }
 
 template< typename BasePropType >

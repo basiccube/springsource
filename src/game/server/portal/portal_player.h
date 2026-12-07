@@ -587,6 +587,10 @@ private: // PAINT SPECIFIC
 	virtual PaintPowerState UseBouncePower( PaintPowerInfo_t& powerInfo );
 	virtual PaintPowerState DeactivateBouncePower( PaintPowerInfo_t& powerInfo );
 
+	virtual PaintPowerState ActivateStickPower( PaintPowerInfo_t& powerInfo );
+	virtual PaintPowerState UseStickPower( PaintPowerInfo_t& powerInfo );
+	virtual PaintPowerState DeactivateStickPower( PaintPowerInfo_t& powerInfo );
+
 	void PlayPaintSounds( const PaintPowerChoiceResultArray& touchedPowers );
 	void UpdatePaintedPower();
 	void UpdateAirInputScaleFadeIn();

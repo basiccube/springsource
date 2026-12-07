@@ -3078,6 +3078,29 @@ void CPortal_Player::OnBounced( float fTimeOffset )
 	m_PortalLocal.m_fBouncedTime = gpGlobals->curtime + fTimeOffset;
 }
 
+PaintPowerState CPortal_Player::ActivateStickPower( PaintPowerInfo_t& info )
+{
+	DevMsg("Touching stick paint!!\n");
+	m_PortalLocal.m_OldStickNormal = m_PortalLocal.m_StickNormal;
+	m_PortalLocal.m_StickNormal = info.m_SurfaceNormal;
+	return ACTIVE_PAINT_POWER;
+}
+
+
+PaintPowerState CPortal_Player::UseStickPower( PaintPowerInfo_t& info )
+{
+	DevMsg("In stick paint!!\n");
+	return ACTIVE_PAINT_POWER;
+}
+
+
+PaintPowerState CPortal_Player::DeactivateStickPower( PaintPowerInfo_t& info )
+{
+	DevMsg("Leaving stick paint!!\n");
+	m_PortalLocal.m_StickNormal = m_PortalLocal.m_OldStickNormal;
+	return INACTIVE_PAINT_POWER;
+}
+
 void CPortal_Player::RecomputeBoundsForOrientation()
 {
 	// Recompute local min, max based on stick normal.

@@ -185,6 +185,10 @@ private:
 	virtual PaintPowerState UseBouncePower( PaintPowerInfo_t& powerInfo ) = 0;
 	virtual PaintPowerState DeactivateBouncePower( PaintPowerInfo_t& powerInfo ) = 0;
 
+	virtual PaintPowerState ActivateStickPower( PaintPowerInfo_t& powerInfo ) = 0;
+	virtual PaintPowerState UseStickPower( PaintPowerInfo_t& powerInfo ) = 0;
+	virtual PaintPowerState DeactivateStickPower( PaintPowerInfo_t& powerInfo ) = 0;
+
 	virtual PaintPowerState ActivateNoPower( PaintPowerInfo_t& powerInfo );
 	virtual PaintPowerState UseNoPower( PaintPowerInfo_t& powerInfo );
 	virtual PaintPowerState DeactivateNoPower( PaintPowerInfo_t& powerInfo );
@@ -525,7 +529,7 @@ PaintPowerState PaintPowerUser<BaseEntityType>::ActivatePaintPower( PaintPowerIn
 			return ActivateSpeedPower( power );
 
 		case STICK_POWER:
-			return ActivateNoPower( power );
+			return ActivateStickPower( power );
 
 		case PORTAL_POWER:
 			return ActivateNoPower( power );
@@ -556,7 +560,7 @@ PaintPowerState PaintPowerUser<BaseEntityType>::UsePaintPower( PaintPowerInfo_t&
 			return UseSpeedPower( power );
 
 		case STICK_POWER:
-			return UseNoPower( power );
+			return UseStickPower( power );
 
 		case PORTAL_POWER:
 			return UseNoPower( power );
@@ -587,7 +591,7 @@ PaintPowerState PaintPowerUser<BaseEntityType>::DeactivatePaintPower( PaintPower
 			return DeactivateSpeedPower( power );
 
 		case STICK_POWER:
-			return DeactivateNoPower( power );
+			return DeactivateStickPower( power );
 
 		case PORTAL_POWER:
 			return DeactivateNoPower( power );
