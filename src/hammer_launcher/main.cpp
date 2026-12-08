@@ -96,27 +96,11 @@ bool CHammerApp::Create()
 		{ "datacache.dll",			STUDIO_DATA_CACHE_INTERFACE_VERSION },
 		{ "vguimatsurface.dll",		VGUI_SURFACE_INTERFACE_VERSION },
 		{ "vgui2.dll",				VGUI_IVGUI_INTERFACE_VERSION },
-		{ "p4lib.dll",				P4_INTERFACE_VERSION },
 		{ "hammer_dll.dll",			INTERFACEVERSION_HAMMER },
 		{ "", "" }	// Required to terminate the list
 	};
 
-	AppSystemInfo_t appSystemsNoP4[] = 
-	{
-		{ "materialsystem.dll",		MATERIAL_SYSTEM_INTERFACE_VERSION },
-		{ "inputsystem.dll",		INPUTSYSTEM_INTERFACE_VERSION },
-		{ "studiorender.dll",		STUDIO_RENDER_INTERFACE_VERSION },
-		{ "vphysics.dll",			VPHYSICS_INTERFACE_VERSION },
-		{ "datacache.dll",			DATACACHE_INTERFACE_VERSION },
-		{ "datacache.dll",			MDLCACHE_INTERFACE_VERSION },
-		{ "datacache.dll",			STUDIO_DATA_CACHE_INTERFACE_VERSION },
-		{ "vguimatsurface.dll",		VGUI_SURFACE_INTERFACE_VERSION },
-		{ "vgui2.dll",				VGUI_IVGUI_INTERFACE_VERSION },
-		{ "hammer_dll.dll",			INTERFACEVERSION_HAMMER },
-		{ "", "" }	// Required to terminate the list
-	};
-
-	if ( !AddSystems( CommandLine()->FindParm( "-nop4" ) ? appSystemsNoP4 : appSystems ) ) 
+	if ( !AddSystems( appSystems ) ) 
 		return false;
 
 	// Connect to interfaces loaded in AddSystems that we need locally
