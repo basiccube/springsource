@@ -346,7 +346,7 @@ void C_WeaponPaintGun::SetPaintPower( PaintPowerType type )
 }
 
 
-static PaintPowerType paintPowersInGunOrder[PAINT_POWER_TYPE_COUNT] = { BOUNCE_POWER, REFLECT_POWER, SPEED_POWER, STICK_POWER, PORTAL_POWER };
+static PaintPowerType paintPowersInGunOrder[PAINT_POWER_TYPE_COUNT] = { BOUNCE_POWER, STICK_POWER, SPEED_POWER, REFLECT_POWER, PORTAL_POWER };
 
 void C_WeaponPaintGun::CyclePaintPower( bool bForward )
 {

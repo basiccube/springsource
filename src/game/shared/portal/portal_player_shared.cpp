@@ -2283,7 +2283,7 @@ void CPortal_Player::PlayPaintSounds( const PaintPowerChoiceResultArray& touched
 		// BOUNCE_POWER
 		"Player.EnterBouncePaint",
 		"Player.ExitBouncePaint",
-		// REFLECT_POWER
+		// STICK_POWER
 		"Player.EnterStickPaint",
 		"Player.ExitStickPaint",
 		// SPEED_POWER
@@ -2292,7 +2292,7 @@ void CPortal_Player::PlayPaintSounds( const PaintPowerChoiceResultArray& touched
 		// PORTAL_POWER
 		"Player.EnterStickPaint",
 		"Player.ExitStickPaint",
-		// STICK_POWER
+		// REFLECT_POWER
 		"Player.EnterStickPaint",
 		"Player.ExitStickPaint"
 	};
@@ -3081,15 +3081,27 @@ void CPortal_Player::OnBounced( float fTimeOffset )
 PaintPowerState CPortal_Player::ActivateStickPower( PaintPowerInfo_t& info )
 {
 	DevMsg("Touching stick paint!!\n");
-	m_PortalLocal.m_OldStickNormal = m_PortalLocal.m_StickNormal;
-	m_PortalLocal.m_StickNormal = info.m_SurfaceNormal;
+
+	if (m_PortalLocal.m_StickNormal != info.m_SurfaceNormal)
+	{
+		DevMsg("Setting stick normal\n");
+		m_PortalLocal.m_OldStickNormal = m_PortalLocal.m_StickNormal;
+		m_PortalLocal.m_StickNormal = info.m_SurfaceNormal;
+
+		RecomputeBoundsForOrientation();
+	}
+
 	return ACTIVE_PAINT_POWER;
 }
 
 
 PaintPowerState CPortal_Player::UseStickPower( PaintPowerInfo_t& info )
 {
-	DevMsg("In stick paint!!\n");
+	//DevMsg("In stick paint!!\n");
+
+	if (m_PortalLocal.m_Up != m_PortalLocal.m_StickNormal)
+		m_PortalLocal.m_Up = VectorLerp(m_PortalLocal.m_Up, m_PortalLocal.m_StickNormal, 0.1);
+
 	return ACTIVE_PAINT_POWER;
 }
 
@@ -3097,7 +3109,17 @@ PaintPowerState CPortal_Player::UseStickPower( PaintPowerInfo_t& info )
 PaintPowerState CPortal_Player::DeactivateStickPower( PaintPowerInfo_t& info )
 {
 	DevMsg("Leaving stick paint!!\n");
-	m_PortalLocal.m_StickNormal = m_PortalLocal.m_OldStickNormal;
+
+	const Vector DEFAULT_SURFACE_NORMAL = Vector(0.0f, 0.0f, 1.0f);
+	if (m_PortalLocal.m_StickNormal != DEFAULT_SURFACE_NORMAL)
+	{
+		DevMsg("Resetting stick normal\n");
+		m_PortalLocal.m_StickNormal = DEFAULT_SURFACE_NORMAL;
+
+		m_PortalLocal.m_Up = DEFAULT_SURFACE_NORMAL;
+		RecomputeBoundsForOrientation();
+	}
+
 	return INACTIVE_PAINT_POWER;
 }
 
@@ -3495,7 +3517,7 @@ void CPortal_Player::SnapCamera( StickCameraState nCameraState, bool bOverPitche
 //	bool bSignificantAngle = (flUpDot < COS_PI_OVER_SIX && (sv_portal_new_player_trace.GetBool() || (flUpDot >= EQUAL_EPSILON)));
 
 	// Portalling
-	if( nCameraState == STICK_CAMERA_PORTAL )
+	if( nCameraState == STICK_CAMERA_PORTAL || nCameraState == STICK_CAMERA_SURFACE_TRANSITION )
 	{
 		// Portalling: Floor->Floor and Ceiling->Ceiling
 		// Over pitched and looking within a threshold where we want to pitch rather than roll.

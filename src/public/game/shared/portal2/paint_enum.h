@@ -9,12 +9,12 @@
 enum PaintPowerType
 {
 	BOUNCE_POWER,
-	REFLECT_POWER,
+	STICK_POWER,
 	SPEED_POWER,
 
 	// Add new powers here
 	PORTAL_POWER,
-	STICK_POWER,
+	REFLECT_POWER,
 
 	NO_POWER,
 	PAINT_POWER_TYPE_COUNT = NO_POWER,		// Note: Do not change this. We almost always
