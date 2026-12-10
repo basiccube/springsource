@@ -767,22 +767,25 @@ Panel::~Panel()
 	// remove panel from any list
 	SetParent((VPANEL)NULL);
 
-	// Stop our children from pointing at us, and delete them if possible
-	while (ipanel()->GetChildCount(GetVPanel()))
+	if (ipanel())
 	{
-		VPANEL child = ipanel()->GetChild(GetVPanel(), 0);
-		if (ipanel()->IsAutoDeleteSet(child))
+		// Stop our children from pointing at us, and delete them if possible
+		while (ipanel()->GetChildCount(GetVPanel()))
 		{
-			ipanel()->DeletePanel(child);
+			VPANEL child = ipanel()->GetChild(GetVPanel(), 0);
+			if (ipanel()->IsAutoDeleteSet(child))
+			{
+				ipanel()->DeletePanel(child);
+			}
+			else
+			{
+				ipanel()->SetParent(child, NULL);
+			}
 		}
-		else
-		{
-			ipanel()->SetParent(child, NULL);
-		}
-	}
 
-	// delete VPanel
-	ivgui()->FreePanel(_vpanel);
+		// delete VPanel
+		ivgui()->FreePanel(_vpanel);
+	}
 
 	delete [] _pinToSibling;
 
@@ -1355,6 +1358,9 @@ void Panel::SetParent(Panel *newParent)
 //-----------------------------------------------------------------------------
 void Panel::SetParent(VPANEL newParent)
 {
+	if (!ipanel())
+		return;
+
 	if (newParent)
 	{
 		ipanel()->SetParent(GetVPanel(), newParent);
@@ -5962,7 +5968,7 @@ Panel *PHandle::Get()
 //-----------------------------------------------------------------------------
 Panel *PHandle::Set(Panel *pent)
 {
-	if (pent)
+	if (pent && ivgui())
 	{
 		m_iPanelID = ivgui()->PanelToHandle(pent->GetVPanel());
 	}

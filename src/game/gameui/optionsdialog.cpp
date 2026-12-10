@@ -46,7 +46,8 @@ COptionsDialog::COptionsDialog(vgui::Panel *parent, OptionsDialogTabStyle iTabSt
 		0, 
 		0, 
 		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 512 ),
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 415 ) );
+		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 415 )
+	);
 	SetSizeable( false );
 
 	// debug timing code, this function takes too long

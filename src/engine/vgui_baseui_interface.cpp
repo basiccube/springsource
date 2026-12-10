@@ -1620,11 +1620,8 @@ void CEngineVGui::OnLevelLoadingStarted( char const *levelName, bool bLocalServe
 		}
 	}
 	
-	if ( IsGameConsole() || IsPC() )
-	{
-		// TCR requirement, always!!!
+	if (!CommandLine()->FindParm("-gameuidll"))
 		m_bShowProgressDialog = true;
-	}
 
 	// we've starting loading a level/connecting to a server
 	staticGameUIFuncs->OnLevelLoadingStarted( levelName, m_bShowProgressDialog );

@@ -39,7 +39,6 @@
 #include "materialsystem/imaterialsystem.h"
 #include "matchmaking/imatchframework.h"
 #include "ixboxsystem.h"
-#include "iachievementmgr.h"
 #include "IGameUIFuncs.h"
 #include "IEngineVGUI.h"
 
@@ -295,7 +294,7 @@ void CGameUI::Connect( CreateInterfaceFn gameFactory )
 {
 	g_pGameClientExports = (IGameClientExports *)gameFactory(GAMECLIENTEXPORTS_INTERFACE_VERSION, NULL);
 
-	achievementmgr = engine->GetAchievementMgr();
+	//achievementmgr = engine->GetAchievementMgr();
 
 	if (!g_pGameClientExports)
 	{
@@ -836,6 +835,8 @@ void CGameUI::OnLevelLoadingFinished(bool bError, const char *failureReason, con
 	HideGameUI();
 #endif
 	
+	// notify
+	GetUiBaseModPanelClass().OnLevelLoadingFinished();
 }
 
 //-----------------------------------------------------------------------------
@@ -844,7 +845,15 @@ void CGameUI::OnLevelLoadingFinished(bool bError, const char *failureReason, con
 //-----------------------------------------------------------------------------
 bool CGameUI::UpdateProgressBar(float progress, const char *statusText)
 {
-	return GetUiBaseModPanelClass().UpdateProgressBar(progress, statusText);
+	// if either the progress bar or the status text changes, redraw the screen
+	bool bRedraw = false;
+	if (ContinueProgressBar(progress))
+		bRedraw = true;
+
+	if (SetProgressBarStatusText(statusText))
+		bRedraw = true;
+
+	return bRedraw;
 }
 
 
@@ -869,10 +878,17 @@ void CGameUI::SetProgressLevelName( const char *levelName )
 
 
 //-----------------------------------------------------------------------------
-// Purpose: 
+// Purpose: show loading dialog
 //-----------------------------------------------------------------------------
 void CGameUI::StartProgressBar()
 {
+	if (!g_hLoadingDialog.Get())
+		g_hLoadingDialog = new CLoadingDialog(&GetUiBaseModPanelClass());
+
+	// open a loading dialog
+	m_szPreviousStatusText[0] = 0;
+	g_hLoadingDialog->SetProgressPoint(0.0f);
+	g_hLoadingDialog->Open();
 }
 
 //-----------------------------------------------------------------------------
@@ -892,6 +908,9 @@ bool CGameUI::ContinueProgressBar( float progressFraction )
 //-----------------------------------------------------------------------------
 void CGameUI::StopProgressBar(bool bError, const char *failureReason, const char *extendedReason)
 {
+	if (!g_hLoadingDialog.Get() && bError)
+		g_hLoadingDialog = new CLoadingDialog(&GetUiBaseModPanelClass());
+
 	if (!g_hLoadingDialog.Get())
 		return;
 
@@ -1090,3 +1109,18 @@ void CGameUI::OnDemoTimeout()
 }
 #endif
 
+bool CGameUI::LoadingProgressWantsIsolatedRender( bool bContextValid )
+{
+	return GetUiBaseModPanelClass().LoadingProgressWantsIsolatedRender( bContextValid );
+}
+
+bool CGameUI::IsPlayingFullScreenVideo()
+{
+	//return VGui_IsPlayingFullScreenVideo();
+	return false;
+}
+
+bool CGameUI::IsTransitionEffectEnabled()
+{
+	return GetUiBaseModPanelClass().IsTransitionEffectEnabled();
+}

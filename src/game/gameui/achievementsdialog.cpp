@@ -8,7 +8,6 @@
 #include "vgui_controls/Button.h"
 #include "vgui/ILocalize.h"
 #include "ixboxsystem.h"
-#include "iachievementmgr.h"
 #include "engineinterface.h"
 #include "GameUI_Interface.h"
 #include "MouseMessageForwardingPanel.h"
@@ -34,6 +33,7 @@ KeyValues *g_pPreloadedAchievementItemLayout = NULL;
 bool LoadAchievementIcon( vgui::ImagePanel* pIconPanel, IAchievement *pAchievement, const char *pszExt /*= NULL*/ )
 {
 	char imagePath[_MAX_PATH];
+	/*
 	Q_strncpy( imagePath, "achievements\\", sizeof(imagePath) );
 	Q_strncat( imagePath, pAchievement->GetName(), sizeof(imagePath), COPY_ALL_CHARACTERS );
 	if ( pszExt )
@@ -45,6 +45,7 @@ bool LoadAchievementIcon( vgui::ImagePanel* pIconPanel, IAchievement *pAchieveme
 	char checkFile[_MAX_PATH];
 	Q_snprintf( checkFile, sizeof(checkFile), "materials\\vgui\\%s", imagePath );
 	if ( !g_pFullFileSystem->FileExists( checkFile ) )
+	*/
 	{
 		Q_snprintf( imagePath, sizeof(imagePath), "hud\\icon_locked.vtf" );
 	}
@@ -77,6 +78,7 @@ Color LerpColors ( Color cStart, Color cEnd, float flPercent )
 //-----------------------------------------------------------------------------
 void UpdateProgressBar( vgui::EditablePanel* pPanel, IAchievement *pAchievement, Color clrProgressBar )
 {
+	/*
 	if ( pAchievement->GetGoal() > 1 )
 	{
 		bool bShowProgress = true;
@@ -127,6 +129,7 @@ void UpdateProgressBar( vgui::EditablePanel* pPanel, IAchievement *pAchievement,
 			pPanel->SetControlVisible( "PercentageBar", true );
 		}
 	}
+	*/
 }
 
 
@@ -366,6 +369,7 @@ CAchievementsDialog::CAchievementsDialog(vgui::Panel *parent) : BaseClass(parent
 	CreateNewAchievementGroup( 0, 16000 );
 	CreateNewAchievementGroup( 0, 999 );
 
+	/*
 	Assert ( achievementmgr );
 	if ( achievementmgr )
 	{
@@ -423,6 +427,7 @@ CAchievementsDialog::CAchievementsDialog(vgui::Panel *parent) : BaseClass(parent
 			m_pAchievementsList->AddItem( NULL, achievementItemPanel );
 		}
 	}
+	*/
 
 	CreateOrUpdateComboItems( true );
 
@@ -490,6 +495,7 @@ void CAchievementsDialog::OnTextChanged(KeyValues *data)
 			int iMinRange = pData->GetInt( "minrange" );
 			int iMaxRange = pData->GetInt( "maxrange" );
 
+			/*
 			if ( achievementmgr )
 			{
 				int iCount = achievementmgr->GetAchievementCount();
@@ -514,6 +520,7 @@ void CAchievementsDialog::OnTextChanged(KeyValues *data)
 					m_pAchievementsList->AddItem( NULL, achievementItemPanel );
 				}
 			}
+			*/
 		}
 
 		m_pAchievementsList->ScrollToItem( 0 );
@@ -544,14 +551,16 @@ void CAchievementsDialog::ApplySchemeSettings( IScheme *pScheme )
 
 	// Set up total completion percentage bar
 	float flCompletion = 0.0f;
+	/*
 	if ( achievementmgr->GetAchievementCount() > 0 )
 	{
 		flCompletion = (((float)m_nUnlocked) / ((float)achievementmgr->GetAchievementCount()));
 	}
+	*/
 
 	char szPercentageText[64];
 	Q_snprintf( szPercentageText, 256, "%d / %d ( %d%% )",
-		m_nUnlocked, achievementmgr->GetAchievementCount(), (int)( flCompletion * 100.0f ) );
+		m_nUnlocked, /*achievementmgr->GetAchievementCount()*/ 0, (int)(flCompletion * 100.0f));
 
 	SetControlString( "PercentageText", szPercentageText );
 	SetControlVisible( "PercentageText", true );
@@ -620,6 +629,7 @@ void CAchievementsDialog::UpdateAchievementDialogInfo( void )
 	}
 
 	// update the groups and overall progress bar
+	/*
 	if ( achievementmgr )
 	{
 		int i;
@@ -663,6 +673,7 @@ void CAchievementsDialog::UpdateAchievementDialogInfo( void )
 
 		SetControlString( "PercentageText", szPercentageText );
 	}
+	*/
 
 	CreateOrUpdateComboItems( false );	// update them with new achieved counts	
 
@@ -759,6 +770,7 @@ CAchievementDialogItemPanel::~CAchievementDialogItemPanel()
 //-----------------------------------------------------------------------------
 void CAchievementDialogItemPanel::UpdateAchievementInfo( IScheme* pScheme )
 {
+	/*
 	if ( m_pSourceAchievement && m_pSchemeSettings )
 	{
 		// Set name, description and unlocked state text
@@ -796,6 +808,7 @@ void CAchievementDialogItemPanel::UpdateAchievementInfo( IScheme* pScheme )
 			m_pPercentageText->SetFgColor( fgColor );
 		}	
 	}
+	*/
 }
 
 //-----------------------------------------------------------------------------
@@ -810,7 +823,7 @@ void CAchievementDialogItemPanel::SetAchievementInfo( IAchievement* pAchievement
 	}
 
 	m_pSourceAchievement = pAchievement;
-	m_iSourceAchievementIndex = pAchievement->GetAchievementID();
+	//m_iSourceAchievementIndex = pAchievement->GetAchievementID();
 }
 
 //-----------------------------------------------------------------------------

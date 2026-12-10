@@ -65,8 +65,6 @@ using namespace vgui;
 #include "inputsystem/iinputsystem.h"
 #include "ixboxsystem.h"
 #include "OptionsSubAudio.h"
-#include "hl2orange.spa.h"
-#include "iachievementmgr.h"
 #include "CustomTabExplanationDialog.h"
 #include "achievementsdialog.h"
 #if defined( _GAMECONSOLE )
@@ -580,35 +578,6 @@ CBasePanel::CBasePanel( const char *panelName ) : Panel(NULL, panelName )
 		ArmFirstMenuItem();
 		m_pConsoleAnimationController->StartAnimationSequence( "InitializeUILayout" );
 	}
-
-	// Record data used for rich presence updates
-	if ( IsGameConsole() )
-	{
-		// Get our active mod directory name
-		const char *pGameName = CommandLine()->ParmValue( "-game", "hl2" );;
-
-		// Set the game we're playing
-		m_iGameID = CONTEXT_GAME_GAME_HALF_LIFE_2;
-		m_bSinglePlayer = true;
-		if ( Q_stristr( pGameName, "episodic" ) )
-		{
-			m_iGameID = CONTEXT_GAME_GAME_EPISODE_ONE;
-		}
-		else if ( Q_stristr( pGameName, "ep2" ) )
-		{
-			m_iGameID = CONTEXT_GAME_GAME_EPISODE_TWO;
-		}
-		else if ( Q_stristr( pGameName, "portal" ) )
-		{
-			m_iGameID = CONTEXT_GAME_GAME_PORTAL;
-		}
-		else if ( Q_stristr( pGameName, "tf" ) )
-		{
-			m_iGameID = CONTEXT_GAME_GAME_TEAM_FORTRESS;
-			m_bSinglePlayer = false;
-		}
-
-	}
 }
 
 //-----------------------------------------------------------------------------
@@ -796,7 +765,7 @@ void CBasePanel::UpdateBackgroundState()
 	{
 		SetBackgroundRenderState( BACKGROUND_LOADING );
 	}
-	else if ( m_bEverActivated && m_bPlatformMenuInitialized )
+	else if ( m_bEverActivated )
 	{
 		SetBackgroundRenderState( BACKGROUND_DISCONNECTED );
 	}
@@ -817,10 +786,6 @@ void CBasePanel::UpdateBackgroundState()
 		// console ui has completely different menu/dialog/fill/fading behavior
 		return;
 	}
-
-	// don't evaluate the rest until we've initialized the menus
-	if ( !m_bPlatformMenuInitialized )
-		return;
 
 	// check for background fill
 	// fill over the top if we have any dialogs up
@@ -1428,12 +1393,6 @@ void CBasePanel::ApplySchemeSettings(IScheme *pScheme)
 
 			buttonColor.AddToTail( pClientScheme->GetColor( CFmtStr( "Main.Title%d.Color", i+1 ), Color(255, 255, 255, 255)) );
 		}
-#ifdef CS_BETA
-		if ( !ModInfo().NoCrosshair() ) // hack to not show the BETA for HL2 or HL1Port
-		{
-			m_pGameMenuButtons[m_pGameMenuButtons.Count()-1]->SetFont(pClientScheme->GetFont("BetaFont", true));
-		}
-#endif // CS_BETA
 
 		m_iGameMenuPos.x = atoi(pClientScheme->GetResourceString("Main.Menu.X"));
 		m_iGameMenuPos.x = scheme()->GetProportionalScaledValue( m_iGameMenuPos.x );
@@ -1496,11 +1455,15 @@ void CBasePanel::ApplySchemeSettings(IScheme *pScheme)
 		V_snprintf( filename, sizeof( filename ), "vgui/appchooser/background_%s%s", gameName, ( aspectRatioInfo.m_bIsWidescreen ? "_widescreen" : "" ) );
 	}
 
-	if ( m_iBackgroundImageID == -1 )
+	if (m_iBackgroundImageID != -1)
 	{
-		m_iBackgroundImageID = surface()->CreateNewTextureID();
+		// evict prior image
+		surface()->DestroyTextureID(m_iBackgroundImageID);
+		m_iBackgroundImageID = -1;
 	}
-	surface()->DrawSetTextureFile( m_iBackgroundImageID, filename, false, false );
+
+	m_iBackgroundImageID = surface()->CreateNewTextureID();
+	surface()->DrawSetTextureFile( m_iBackgroundImageID, filename, true, false );
 
 	if ( IsGameConsole() )
 	{
@@ -1517,11 +1480,14 @@ void CBasePanel::ApplySchemeSettings(IScheme *pScheme)
 	if ( IsPC() )
 	{
 		// load the loading icon
-		if ( m_iLoadingImageID == -1 )
+		if (m_iLoadingImageID != -1)
 		{
-			m_iLoadingImageID = surface()->CreateNewTextureID();
-			surface()->DrawSetTextureFile( m_iLoadingImageID, "console/startup_loading", false, false );
+			surface()->DestroyTextureID(m_iLoadingImageID);
+			m_iLoadingImageID = -1;
 		}
+
+		m_iLoadingImageID = surface()->CreateNewTextureID();
+		surface()->DrawSetTextureFile( m_iLoadingImageID, "console/startup_loading", true, false );
 	}
 }
 
@@ -3204,6 +3170,15 @@ void CBasePanel::SetMenuItemBlinkingState( const char *itemName, bool state )
 	}
 }
 
+bool CBasePanel::LoadingProgressWantsIsolatedRender( bool bContextValid )
+{
+	return false;
+}
+
+bool CBasePanel::IsTransitionEffectEnabled()
+{
+	return false;
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: runs an engine command, used for delays

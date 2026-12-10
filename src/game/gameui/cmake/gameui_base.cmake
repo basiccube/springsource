@@ -1,0 +1,99 @@
+link_libraries(
+	bitmap
+	dmxloader
+	jpeglib
+	mathlib
+	matsys_controls
+	steam_api
+	vgui_controls
+	vtf
+	tier3
+	tier2
+)
+
+set(GAMEUI_BASE_MAIN_SRC
+	BackgroundMenuButton.cpp
+	BasePanel.cpp
+	GameConsole.cpp
+	GameUI_Interface.cpp
+	LogoFile.cpp
+	ModInfo.cpp
+	MouseMessageForwardingPanel.cpp
+	msgbuffer.cpp
+	netapi.cpp
+	${ENGINE_SRC_DIR}/common/GameUI/ObjectList.cpp
+	PanelListPanel.cpp
+	RunGameEngine.cpp
+	ScriptObject.cpp
+	socket.cpp
+	Sys_Utils.cpp
+	TextEntryBox.cpp
+	${ENGINE_INCLUDE_DIR}/vgui_controls/vgui_controls.cpp
+	${ENGINE_OVERRIDE}
+	VGuiSystemModuleLoader.cpp
+	BonusMapsDatabase.cpp
+	${ENGINE_SRC_DIR}/common/language.cpp
+	SaveGameBrowserDialog.cpp
+	gameui_util.cpp
+)
+
+set(GAMEUI_BASE_CONTROLS_SRC
+	BitmapImagePanel.cpp
+	CommandCheckButton.cpp
+	CvarNegateCheckButton.cpp
+	CvarSlider.cpp
+	CvarTextEntry.cpp
+	CvarToggleCheckButton.cpp
+	KeyToggleCheckButton.cpp
+	LabeledCommandComboBox.cpp
+	URLButton.cpp
+	vcontrolslistpanel.cpp
+)
+
+set(GAMEUI_BASE_DIALOGS_SRC
+	achievementsdialog.cpp
+	BenchmarkDialog.cpp
+	BonusMapsDialog.cpp
+	CommentaryDialog.cpp
+	CommentaryExplanationDialog.cpp
+	ContentControlDialog.cpp
+	CustomTabExplanationDialog.cpp
+	GameConsoleDialog.cpp
+	LoadGameDialog.cpp
+	LoadGameDialog_Xbox.cpp
+	MultiplayerAdvancedDialog.cpp
+	NewGameDialog.cpp
+	PlayerListDialog.cpp
+	SaveGameDialog.cpp
+	SaveGameDialog_Xbox.cpp
+	LoadCommentaryDialog.cpp
+	LoadingDialog.cpp
+	BaseSaveGameDialog.cpp
+	ChangeGameDialog.cpp
+	CreateMultiplayerGameBotPage.cpp
+	CreateMultiplayerGameDialog.cpp
+	CreateMultiplayerGameGameplayPage.cpp
+	CreateMultiplayerGameServerPage.cpp
+	OptionsDialog_Xbox.cpp
+	ControllerDialog.cpp
+)
+
+set(GAMEUI_BASE_OPTIONS_SRC
+	OptionsDialog.cpp
+	OptionsSubAudio.cpp
+	OptionsSubDifficulty.cpp
+	OptionsSubGame.cpp
+	OptionsSubKeyboard.cpp
+	OptionsSubMouse.cpp
+	OptionsSubMultiplayer.cpp
+	OptionsSubPortal.cpp
+	OptionsSubVideo.cpp
+	OptionsSubVoice.cpp
+)
+
+set(GAMEUI_BASE_SRC
+	${GAMEUI_BASE_MAIN_SRC}
+	${GAMEUI_BASE_CONTROLS_SRC}
+	${GAMEUI_BASE_DIALOGS_SRC}
+	${GAMEUI_BASE_OPTIONS_SRC}
+)

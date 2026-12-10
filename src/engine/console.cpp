@@ -1534,6 +1534,7 @@ void Con_CreateConsolePanel( vgui::Panel *parent )
 	conPanel = new CConPanel( parent );
 	if (conPanel)
 	{
+		conPanel->SetCursor(vgui::dc_arrow);
 		conPanel->SetVisible(false);
 	}
 }

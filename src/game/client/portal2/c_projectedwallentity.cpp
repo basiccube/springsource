@@ -752,7 +752,8 @@ bool C_ProjectedWallEntity::InitMaterials( void )
 		"",
 		"_speed", // FIXME: Bring this back for DLC2 "_reflect",
 		"_speed",
-		"_portal"
+		"_portal",
+		"_speed"
 	};
 
 	for( int i = 0; i < PAINT_POWER_TYPE_COUNT; ++i )

@@ -343,7 +343,7 @@ void C_CommunityCoopManager::OnLevelTransition()
 void C_CommunityCoopManager::Update( float frametime )
 {
 	// We only want to run if we're playing through the coop queue or coop quick play
-	if(	!BASEMODPANEL_SINGLETON.IsCommunityCoop() )
+	if (&BASEMODPANEL_SINGLETON != NULL && !BASEMODPANEL_SINGLETON.IsCommunityCoop())
 	{
 		return;
 	}
@@ -503,7 +503,7 @@ void C_CommunityCoopManager::OnClientReady()
 void C_CommunityCoopManager::OnEvent( KeyValues *pEvent )
 {
 	// We only want to run if we're playing through the coop queue or coop quick play
-	bool bIsCommunityCoop = ( BASEMODPANEL_SINGLETON.IsCommunityCoop() );
+	bool bIsCommunityCoop = (&BASEMODPANEL_SINGLETON != NULL && BASEMODPANEL_SINGLETON.IsCommunityCoop());
 
 	char const *szEvent = pEvent->GetName();
 

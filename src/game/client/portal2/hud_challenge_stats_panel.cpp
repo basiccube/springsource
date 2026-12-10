@@ -208,8 +208,9 @@ void CHUDChallengeStats::OnTick( void )
 #if defined( _PS3 )
 		bPS3SaveUtilBusy = ps3saveuiapi->IsSaveUtilBusy();
 #endif
-		// Bail if we're still saving.  We dont want the leaderboard panel to clash with the save dialogs
-		if( bSaveInProgress || bPS3SaveUtilBusy )
+		// Bail if we're still saving or using old gameui.
+		// We dont want the leaderboard panel to clash with the save dialogs
+		if(bSaveInProgress || bPS3SaveUtilBusy || &CBaseModPanel::GetSingleton() == NULL)
 		{
 			return;
 		}

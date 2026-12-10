@@ -87,6 +87,12 @@ public:
 	void HideLoadingBackgroundDialog();
 	bool HasLoadingBackgroundDialog();
 
+	virtual bool LoadingProgressWantsIsolatedRender(bool bContextValid);
+
+	virtual bool IsPlayingFullScreenVideo();
+
+	virtual bool IsTransitionEffectEnabled();
+
 private:
 	void SendConnectedToGameMessage();
 

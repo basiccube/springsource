@@ -10,6 +10,7 @@
 
 #include "EngineInterface.h"
 #include "steam/steam_api.h"
+#include <vgui/ilocalize.h>
 
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
@@ -41,6 +42,9 @@ CBasePanel *BasePanelSingleton()
 CPortal2BasePanel::CPortal2BasePanel()
 : BaseClass( "Portal2BasePanel" )
 {
+	g_pVGuiLocalize->AddFile("Resource/basemodui_%language%.txt");
+	g_pVGuiLocalize->AddFile("Resource/basemodui_tu_%language%.txt");
+	m_UIScheme = vgui::scheme()->LoadSchemeFromFileEx(0, "resource/basemodui_scheme.res", "basemodui_scheme");
 }
 
 //-----------------------------------------------------------------------------

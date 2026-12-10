@@ -864,7 +864,7 @@ Frame::Frame(Panel *parent, const char *panelName, bool showTaskbarIcon /*=true*
 //-----------------------------------------------------------------------------
 Frame::~Frame()
 {
-	if ( input()->GetAppModalSurface() == GetVPanel() )
+	if (input() && input()->GetAppModalSurface() == GetVPanel() )
 	{
 		vgui::input()->ReleaseAppModalSurface();
 		if ( m_hPreviousModal != 0 )

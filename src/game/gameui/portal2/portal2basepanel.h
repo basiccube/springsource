@@ -45,6 +45,8 @@ private:
 	void OnOpenPortal2MatchmakingDialog();
 
 	vgui::DHANDLE<vgui::Frame> m_hPortal2MatchmakingDialog;
+
+	vgui::HScheme m_UIScheme;
 };
 
 

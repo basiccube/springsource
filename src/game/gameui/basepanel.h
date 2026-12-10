@@ -211,7 +211,7 @@ public:
 	// notifications
 	virtual void OnLevelLoadingStarted( const char *levelName, bool bShowProgressDialog );
 	virtual void OnLevelLoadingFinished();
-	virtual bool UpdateProgressBar(float progress, const char *statusText) { return false; }
+	virtual bool UpdateProgressBar(float progress, const char *statusText) { return false; };
 
 	// update the taskbar a frame
 	virtual void RunFrame();
@@ -273,6 +273,10 @@ public:
 	void ArmFirstMenuItem( void );
 
 	void OnGameUIHidden();
+
+	bool LoadingProgressWantsIsolatedRender(bool bContextValid);
+
+	bool IsTransitionEffectEnabled();
 
 	virtual void CloseBaseDialogs( void );
 	bool IsWaitingForConsoleUI( void ) { return m_bWaitingForStorageDeviceHandle || m_bWaitingForUserSignIn || m_bXUIVisible; }
