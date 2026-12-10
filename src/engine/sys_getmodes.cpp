@@ -204,6 +204,9 @@ protected:
 	vrect_t				m_ClientViewRect;
 	bool				m_bClientViewRectDirty;
 
+    // Mod info
+    KeyValues           *m_ModInfo;
+
 	// loading image
 	IVTFTexture			*m_pBackgroundTexture;
 	IVTFTexture			*m_pLoadingTexture;
@@ -256,6 +259,7 @@ CVideoMode_Common::CVideoMode_Common( void )
     m_pBackgroundTexture   = NULL;
     m_pLoadingTexture      = NULL;
 	m_pTitleTexture        = NULL;
+    m_ModInfo              = NULL;
     m_bWindowed            = false;
     m_nModeWidth           = IsPC() ? 1024 : 640;
     m_nModeHeight          = IsPC() ? 768 : 480;
@@ -638,9 +642,16 @@ void CVideoMode_Common::ComputeStartupGraphicName( char *pBuf, int nBufLen )
 	Q_snprintf( pBuf, nBufLen, "materials/%s.vtf", startupName );
 }
 
+#define LOADING_IMAGE_DEFAULT   "materials/console/startup_loading.vtf"
+#define TITLE_LOGO_DEFAULT      "materials/vgui/portal2logo.vtf"
+
 bool CVideoMode_Common::SetupStartupGraphic()
 {
 	COM_TimestampedLog( "CVideoMode_Common::Init  SetupStartupGraphic" );
+
+    KeyValues *startupGfx = NULL;
+    if (m_ModInfo)
+        startupGfx = m_ModInfo->FindKey("StartupGraphics");
 
 	char startupName[MAX_PATH];
 	ComputeStartupGraphicName( startupName, sizeof( startupName ) );
@@ -650,27 +661,32 @@ bool CVideoMode_Common::SetupStartupGraphic()
 	m_pBackgroundTexture = LoadVTF( buf, startupName );
 	if ( !m_pBackgroundTexture )
 	{
-		Error( "Can't find background image '%s'\n", startupName );
+		Error( "Can't find background image:\n%s\n", startupName );
 		return false;
 	}
+    buf.Clear();
 
 	// loading vtf
-	// added this Clear() because we saw cases where LoadVTF was not emptying the buf fully in the above section
-	buf.Clear();
-	const char *pLoadingName = "materials/console/startup_loading.vtf";
+	const char *pLoadingName = LOADING_IMAGE_DEFAULT;
+    if (startupGfx)
+        pLoadingName = startupGfx->GetString("LoadingImagePath", pLoadingName);
+
 	m_pLoadingTexture = LoadVTF( buf, pLoadingName );
-	if ( !m_pLoadingTexture )
+	if (!m_pLoadingTexture && !(startupGfx && !startupGfx->GetBool("ShowLoadingImage", true)))
 	{
-		Error( "Can't find background image %s\n", pLoadingName );
+		Error( "Can't find loading image:\n%s\n", pLoadingName );
 		return false;
 	}
-
 	buf.Clear();
-	const char *pTitleName = "materials/vgui/portal2logo.vtf";
+
+	const char *pTitleName = TITLE_LOGO_DEFAULT;
+    if (startupGfx)
+        pTitleName = startupGfx->GetString("TitleLogoPath", pTitleName);
+
 	m_pTitleTexture = LoadVTF( buf, pTitleName );
-	if ( !m_pTitleTexture )
+	if (!m_pTitleTexture && startupGfx && startupGfx->GetBool("ShowTitleLogo", false))
 	{
-		Error( "Can't find title image %s\n", pTitleName );
+		Error( "Can't find title image:\n%s\n", pTitleName );
 		return false;
 	}
 
@@ -683,14 +699,6 @@ bool CVideoMode_Common::SetupStartupGraphic()
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::DrawStartupVideo()
 {
-#if defined( _X360 )
-	if ( ( XboxLaunch()->GetLaunchFlags() & LF_WARMRESTART ) )
-	{
-		// xbox does not play intro startup videos if it restarted itself
-		return;
-	}
-#endif
-
 	CETWScope timer( "CVideoMode_Common::DrawStartupGraphic" );
 
     // render an avi, if we have one
@@ -707,22 +715,21 @@ void CVideoMode_Common::DrawStartupVideo()
 //-----------------------------------------------------------------------------
 void CVideoMode_Common::DrawStartupGraphic()
 {
-    if ( IsGameConsole() )
-	{
-		// For TCRs the game consoles must maintain a steady refresh with the startup background.
-		// This system already has already been supplied the components. This just starts it.
-		BeginLoadingUpdates( MATERIAL_NON_INTERACTIVE_MODE_STARTUP );
-		g_pMaterialSystem->RefreshFrontBufferNonInteractive();
-        return;
-	}
+    m_ModInfo = new KeyValues("GameInfo");
+    if (!m_ModInfo->LoadFromFile(g_pFileSystem, GAMEINFO_FILENAME))
+        m_ModInfo = NULL;
 
-	if ( !SetupStartupGraphic() )
+	if (!SetupStartupGraphic())
         return;
 
     CMatRenderContextPtr pRenderContext( g_pMaterialSystem );
 
     char pStartupGraphicName[MAX_PATH];
     ComputeStartupGraphicName( pStartupGraphicName, sizeof(pStartupGraphicName) );
+
+    KeyValues *startupGfx = NULL;
+    if (m_ModInfo)
+        startupGfx = m_ModInfo->FindKey("StartupGraphics");
 
     // Allocate a white material
     KeyValues *pVMTKeyValues = new KeyValues( "UnlitGeneric" );
@@ -733,8 +740,12 @@ void CVideoMode_Common::DrawStartupGraphic()
     pVMTKeyValues->SetInt( "$nocull", 1 );
     IMaterial *pMaterial = g_pMaterialSystem->CreateMaterial( "__background", pVMTKeyValues );
 
+    const char *pLoadingName = LOADING_IMAGE_DEFAULT;
+    if (startupGfx)
+        pLoadingName = startupGfx->GetString("LoadingImagePath", pLoadingName);
+
     pVMTKeyValues = new KeyValues( "UnlitGeneric" );
-    pVMTKeyValues->SetString( "$basetexture", "console/startup_loading.vtf" );
+    pVMTKeyValues->SetString( "$basetexture", pLoadingName + 10 );
     pVMTKeyValues->SetInt( "$translucent", 1 );
     pVMTKeyValues->SetInt( "$ignorez", 1 );
     pVMTKeyValues->SetInt( "$nofog", 1 );
@@ -742,8 +753,12 @@ void CVideoMode_Common::DrawStartupGraphic()
     pVMTKeyValues->SetInt( "$nocull", 1 );
     IMaterial *pLoadingMaterial = g_pMaterialSystem->CreateMaterial( "__loading", pVMTKeyValues );
 
+    const char *pTitleName = TITLE_LOGO_DEFAULT;
+    if (startupGfx)
+        pTitleName = startupGfx->GetString("TitleLogoPath", pTitleName);
+
 	pVMTKeyValues = new KeyValues( "UnlitGeneric" );
-	pVMTKeyValues->SetString( "$basetexture", "vgui/portal2logo.vtf" );
+	pVMTKeyValues->SetString( "$basetexture", pTitleName + 10 );
 	pVMTKeyValues->SetInt( "$translucent", 1 );
 	pVMTKeyValues->SetInt( "$ignorez", 1 );
 	pVMTKeyValues->SetInt( "$nofog", 1 );
@@ -751,87 +766,47 @@ void CVideoMode_Common::DrawStartupGraphic()
 	pVMTKeyValues->SetInt( "$nocull", 1 );
 	IMaterial *pTitleMaterial = g_pMaterialSystem->CreateMaterial( "__title", pVMTKeyValues );
 
+    bool bDrawLoadingImage = true;
+    bool bDrawTitleLogo = false;
+    if (startupGfx)
+    {
+        bDrawLoadingImage = startupGfx->GetBool("ShowLoadingImage", true);
+        bDrawTitleLogo = startupGfx->GetBool("ShowTitleLogo", false);
+    }
+
     int w = GetModeWidth();
     int h = GetModeHeight();
     int tw = m_pBackgroundTexture->Width();
     int th = m_pBackgroundTexture->Height();
-    int lw = m_pLoadingTexture->Width();
-    int lh = m_pLoadingTexture->Height();
-
-	char debugstartup = CommandLine()->FindParm("-debugstartupscreen");
-	if (debugstartup)
-	{
-		for ( int repeat = 0; repeat<1000; repeat++)
-		{
-			pRenderContext->Viewport( 0, 0, w, h );
-			pRenderContext->DepthRange( 0, 1 );
-			pRenderContext->ClearColor3ub( 0, (repeat & 0x7) << 3, 0 );
-			pRenderContext->ClearBuffers( true, true, true );
-			pRenderContext->SetToneMappingScaleLinear( Vector(1,1,1) );
-
-			if(1)	// draw normal BK
-			{
-				float depth = 0.55f;
-				int slide = (repeat) % 200;	// 100 down and 100 up
-				if (slide > 100)
-				{
-					slide = 200-slide;		// aka 100-(slide-100).
-				}
-				
-				DrawScreenSpaceRectangle( pMaterial, 0, 0+slide, w, h-50, 0, 0, tw-1, th-1, tw, th, NULL,1,1,depth );
-				DrawScreenSpaceRectangle( pLoadingMaterial, w-lw, h-lh+slide/2, lw, lh, 0, 0, lw-1, lh-1, lw, lh, NULL,1,1,depth-0.1 );
-			}
-
-			if(0)
-			{
-					// draw a grid too
-				int grid_size = 8;
-				float depthacc = 0.0;
-				float depthinc = 1.0 / (float)((grid_size * grid_size)+1);
-				
-				for( int x = 0; x<grid_size; x++)
-				{
-					float cornerx = ((float)x) * 20.0f;
-					
-					for( int y=0; y<grid_size; y++)
-					{
-						float cornery = ((float)y) * 20.0f;
-
-						//if (! ((x^y) & 1) )
-						{
-							DrawScreenSpaceRectangle( pMaterial, 10.0f+cornerx,10.0f+ cornery, 15, 15, 0, 0, tw-1, th-1, tw, th, NULL,1,1, depthacc );
-						}
-						
-						depthacc += depthinc;
-					}
-				}
-			}
-
-			g_pMaterialSystem->SwapBuffers();			
-		}
-	}
-	else
-	{
-		pRenderContext->Viewport( 0, 0, w, h );
-		pRenderContext->DepthRange( 0, 1 );
-		pRenderContext->ClearColor3ub( 0, 0, 0 );
-		pRenderContext->ClearBuffers( true, true, true );
-		pRenderContext->SetToneMappingScaleLinear( Vector(1,1,1) );
+    
+	pRenderContext->Viewport( 0, 0, w, h );
+	pRenderContext->DepthRange( 0, 1 );
+	pRenderContext->ClearColor3ub( 0, 0, 0 );
+	pRenderContext->ClearBuffers( true, true, true );
+	pRenderContext->SetToneMappingScaleLinear( Vector(1,1,1) );
 		
-		float depth = 0.5f;
-		DrawScreenSpaceRectangle( pMaterial, 0, 0, w, h, 0, 0, tw-1, th-1, tw, th, NULL,1,1,depth );
-//		DrawScreenSpaceRectangle( pLoadingMaterial, w-lw, h-lh, lw, lh, 0, 0, lw-1, lh-1, lw, lh, NULL,1,1,depth );
+	float depth = 0.5f;
+	DrawScreenSpaceRectangle( pMaterial, 0, 0, w, h, 0, 0, tw-1, th-1, tw, th, NULL,1,1,depth );
 
-		// center align at bottom
-		int title_y = vgui::scheme()->GetProportionalScaledValue( 390 );
-		int title_w = vgui::scheme()->GetProportionalScaledValue( 240 );
-		int title_h = vgui::scheme()->GetProportionalScaledValue( 60 );
-		int title_x = (w/2 - title_w/2);
+    if (bDrawLoadingImage && m_pLoadingTexture)
+    {
+        int lw = m_pLoadingTexture->Width();
+        int lh = m_pLoadingTexture->Height();
+        DrawScreenSpaceRectangle(pLoadingMaterial, w - lw, h - lh, lw, lh, 0, 0, lw - 1, lh - 1, lw, lh, NULL, 1, 1, depth);
+    }
 
-		DrawScreenSpaceRectangle( pTitleMaterial, title_x, title_y, title_w, title_h, 0, 0, title_w-1, title_h-1, title_w, title_h, NULL,1,1,depth );
+    if (bDrawTitleLogo)
+    {
+        // center align at bottom
+        int title_y = vgui::scheme()->GetProportionalScaledValue(390);
+        int title_w = vgui::scheme()->GetProportionalScaledValue(240);
+        int title_h = vgui::scheme()->GetProportionalScaledValue(60);
+        int title_x = (w / 2 - title_w / 2);
 
-		g_pMaterialSystem->SwapBuffers();
-	}
+        DrawScreenSpaceRectangle(pTitleMaterial, title_x, title_y, title_w, title_h, 0, 0, title_w - 1, title_h - 1, title_w, title_h, NULL, 1, 1, depth);
+    }
+
+	g_pMaterialSystem->SwapBuffers();
 
 #if defined( DX_TO_GL_ABSTRACTION ) && !defined( _GAMECONSOLE )
 	g_pMaterialSystem->DoStartupShaderPreloading();
@@ -841,12 +816,26 @@ void CVideoMode_Common::DrawStartupGraphic()
     pLoadingMaterial->Release();
 
     // release graphics
-    DestroyVTFTexture( m_pBackgroundTexture );
-    m_pBackgroundTexture = NULL;
-    DestroyVTFTexture( m_pLoadingTexture );
-    m_pLoadingTexture = NULL;
-	DestroyVTFTexture( m_pTitleTexture );
-	m_pTitleTexture = NULL;
+    if (m_pBackgroundTexture)
+    {
+        DestroyVTFTexture(m_pBackgroundTexture);
+        m_pBackgroundTexture = NULL;
+    }
+
+    if (m_pLoadingTexture)
+    {
+        DestroyVTFTexture(m_pLoadingTexture);
+        m_pLoadingTexture = NULL;
+    }
+
+    if (m_pTitleTexture)
+    {
+        DestroyVTFTexture(m_pTitleTexture);
+        m_pTitleTexture = NULL;
+    }
+
+    m_ModInfo->deleteThis();
+    m_ModInfo = NULL;
 }
 
 //-----------------------------------------------------------------------------

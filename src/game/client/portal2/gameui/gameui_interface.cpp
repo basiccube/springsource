@@ -686,7 +686,7 @@ void CGameUI::RunFrame()
 			pKV->SetString( "name", pathSep + 1 );
 			pKV->SetInt( "appid", engine->GetAppID() );
 			KeyValues *modinfo = new KeyValues("ModInfo");
-			if ( modinfo->LoadFromFile( g_pFullFileSystem, "gameinfo.txt" ) )
+			if ( modinfo->LoadFromFile( g_pFullFileSystem, GAMEINFO_FILENAME) )
 			{
 				pKV->SetString( "game", modinfo->GetString( "game", "" ) );
 			}

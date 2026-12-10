@@ -35,9 +35,6 @@
 #include "tier1/fmtstr.h"
 #include "tier1/utlrbtree.h"
 
-
-#define GAMEINFO_FILENAME "GAMEINFO.TXT"
-
 bool ShouldFailIo()
 {
 #if defined( _CERT ) || !defined( _PS3 )

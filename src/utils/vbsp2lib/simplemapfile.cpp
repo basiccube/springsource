@@ -230,7 +230,7 @@ bool CSimpleMapFile::ResolveInstances( ResolveInstanceFlags_t instanceFlags, Pos
 {
 	char gameInfoPath[MAX_PATH];
 
-	if ( !m_pFileSystem->RelativePathToFullPath( "gameinfo.txt", "MOD", gameInfoPath, MAX_PATH ) )
+	if ( !m_pFileSystem->RelativePathToFullPath(GAMEINFO_FILENAME, "MOD", gameInfoPath, MAX_PATH ) )
 	{
 		Log_Error( LOG_VBSP2, "Failed to find gameinfo.txt; required to look up InstancePath.\n" );
 	}

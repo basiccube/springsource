@@ -41,18 +41,6 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
 
-#if !defined( _GAMECONSOLE )
-#define GAMEINFO_FILENAME			"GameInfo.txt"
-#else
-// The .xtx file is a TCR requirement, as .txt files cannot live on the DVD.
-// The .xtx file only exists outside the zips (same as .txt and is made during the image build) and is read to setup the search paths.
-// So all other code should be able to safely expect gameinfo.txt after the zip is mounted as the .txt file exists inside the zips.
-// The .xtx concept is private and should only have to occurr here. As a safety measure, if the .xtx file is not found
-// a retry is made with the original .txt name
-#define GAMEINFO_FILENAME			"gameinfo.xtx"
-#endif
-#define GAMEINFO_FILENAME_ALTERNATE	"gameinfo.txt"
-
 static char g_FileSystemError[256];
 static bool s_bUseVProjectBinDir = false;
 static FSErrorMode_t g_FileSystemErrorMode = FS_ERRORMODE_VCONFIG;
@@ -500,28 +488,8 @@ FSReturnCode_t LoadGameInfoFile(
 	Q_AppendSlash( gameinfoFilename, sizeof( gameinfoFilename ) );
 	Q_strncat( gameinfoFilename, GAMEINFO_FILENAME, sizeof( gameinfoFilename ), COPY_ALL_CHARACTERS );
 	Q_FixSlashes( gameinfoFilename );
+
 	pMainFile = ReadKeyValuesFile( gameinfoFilename );
-#if defined( _PS3 )
-	if ( IsPS3() && !pMainFile )
-	{
-		Q_strncpy( gameinfoFilename, g_pPS3PathInfo->GameImagePath(), sizeof( gameinfoFilename ) );
-		Q_AppendSlash( gameinfoFilename, sizeof( gameinfoFilename ) );
-		Q_strncat( gameinfoFilename, pDirectoryName, sizeof( gameinfoFilename ) );
-		Q_AppendSlash( gameinfoFilename, sizeof( gameinfoFilename ) );
-		Q_strncat( gameinfoFilename, GAMEINFO_FILENAME_ALTERNATE, sizeof( gameinfoFilename ), COPY_ALL_CHARACTERS );
-		Q_FixSlashes( gameinfoFilename );
-		pMainFile = ReadKeyValuesFile( gameinfoFilename );
-	}
-#endif
-	if ( IsX360() && !pMainFile )
-	{
-		// try again
-		Q_strncpy( gameinfoFilename, pDirectoryName, sizeof( gameinfoFilename ) );
-		Q_AppendSlash( gameinfoFilename, sizeof( gameinfoFilename ) );
-		Q_strncat( gameinfoFilename, GAMEINFO_FILENAME_ALTERNATE, sizeof( gameinfoFilename ), COPY_ALL_CHARACTERS );
-		Q_FixSlashes( gameinfoFilename );
-		pMainFile = ReadKeyValuesFile( gameinfoFilename );
-	}
 	if ( !pMainFile )
 	{
 		return SetupFileSystemError( true, FS_MISSING_GAMEINFO_FILE, "%s is missing.", gameinfoFilename );
@@ -531,7 +499,7 @@ FSReturnCode_t LoadGameInfoFile(
 	if ( !pFileSystemInfo )
 	{
 		pMainFile->deleteThis();
-		return SetupFileSystemError( true, FS_INVALID_GAMEINFO_FILE, "%s is not a valid format.", gameinfoFilename );
+		return SetupFileSystemError( true, FS_INVALID_GAMEINFO_FILE, "%s is not a valid format:\n\nMissing or invalid FileSystem key.", gameinfoFilename );
 	}
 
 	// Now read in all the search paths.
@@ -539,7 +507,7 @@ FSReturnCode_t LoadGameInfoFile(
 	if ( !pSearchPaths )
 	{
 		pMainFile->deleteThis();
-		return SetupFileSystemError( true, FS_INVALID_GAMEINFO_FILE, "%s is not a valid format.", gameinfoFilename );
+		return SetupFileSystemError( true, FS_INVALID_GAMEINFO_FILE, "%s is not a valid format:\n\nMissing or invalid SearchPaths key.", gameinfoFilename );
 	}
 	return FS_OK;
 }
@@ -963,10 +931,6 @@ static FSReturnCode_t TryLocateGameInfoFile( char *pOutDir, int outDirLen, bool 
 		{
 			return FS_OK;
 		}
-		if ( IsX360() && DoesFileExistIn( pOutDir, GAMEINFO_FILENAME_ALTERNATE ) ) 
-		{
-			return FS_OK;
-		}
 	} 
 	while ( bBubbleDir && Q_StripLastDir( pOutDir, outDirLen ) );
 
@@ -982,10 +946,6 @@ static FSReturnCode_t TryLocateGameInfoFile( char *pOutDir, int outDirLen, bool 
 		do
 		{
 			if ( DoesFileExistIn( pOutDir, GAMEINFO_FILENAME ) )
-			{
-				return FS_OK;
-			}
-			if ( IsX360() && DoesFileExistIn( pOutDir, GAMEINFO_FILENAME_ALTERNATE ) )
 			{
 				return FS_OK;
 			}
@@ -1006,30 +966,8 @@ FSReturnCode_t LocateGameInfoFile( const CFSSteamSetupInfo &fsInfo, char *pOutDi
 			return SetupFileSystemError( false, FS_MISSING_GAMEINFO_FILE, "bOnlyUseDirectoryName=1 and pDirectoryName=NULL." );
 
 		bool bExists = DoesFileExistIn( fsInfo.m_pDirectoryName, GAMEINFO_FILENAME );
-		if ( IsX360() && !bExists )
-		{
-			bExists = DoesFileExistIn( fsInfo.m_pDirectoryName, GAMEINFO_FILENAME_ALTERNATE );
-		}
 		if ( !bExists )
 		{
-			if ( IsX360() && CommandLine()->FindParm( "-basedir" ) )
-			{
-				char basePath[MAX_PATH];
-				strcpy( basePath, CommandLine()->ParmValue( "-basedir", "" ) );
-				Q_AppendSlash( basePath, sizeof( basePath ) );
-				Q_strncat( basePath, fsInfo.m_pDirectoryName, sizeof( basePath ), COPY_ALL_CHARACTERS );
-				if ( DoesFileExistIn( basePath, GAMEINFO_FILENAME ) )
-				{
-					Q_strncpy( pOutDir, basePath, outDirLen );
-					return FS_OK;
-				}
-				if ( IsX360() && DoesFileExistIn( basePath, GAMEINFO_FILENAME_ALTERNATE ) )
-				{
-					Q_strncpy( pOutDir, basePath, outDirLen );
-					return FS_OK;
-				}
-			}
-
 			return SetupFileSystemError( true, FS_MISSING_GAMEINFO_FILE, "Setup file '%s' doesn't exist in subdirectory '%s'.\nCheck your -game parameter or VCONFIG setting.", GAMEINFO_FILENAME, fsInfo.m_pDirectoryName );
 		}
 
@@ -1046,29 +984,6 @@ FSReturnCode_t LocateGameInfoFile( const CFSSteamSetupInfo &fsInfo, char *pOutDi
 		{
 			Q_MakeAbsolutePath( pOutDir, outDirLen, pProject );
 			return FS_OK;
-		}
-		if ( IsX360() && DoesFileExistIn( pProject, GAMEINFO_FILENAME_ALTERNATE ) )	
-		{
-			Q_MakeAbsolutePath( pOutDir, outDirLen, pProject );
-			return FS_OK;
-		}
-
-		if ( IsX360() && CommandLine()->FindParm( "-basedir" ) )
-		{
-			char basePath[MAX_PATH];
-			strcpy( basePath, CommandLine()->ParmValue( "-basedir", "" ) );
-			Q_AppendSlash( basePath, sizeof( basePath ) );
-			Q_strncat( basePath, pProject, sizeof( basePath ), COPY_ALL_CHARACTERS );
-			if ( DoesFileExistIn( basePath, GAMEINFO_FILENAME ) )
-			{
-				Q_strncpy( pOutDir, basePath, outDirLen );
-				return FS_OK;
-			}
-			if ( DoesFileExistIn( basePath, GAMEINFO_FILENAME_ALTERNATE ) )
-			{
-				Q_strncpy( pOutDir, basePath, outDirLen );
-				return FS_OK;
-			}
 		}
 		
 		if ( fsInfo.m_bNoGameInfo )

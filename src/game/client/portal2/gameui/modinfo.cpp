@@ -190,7 +190,7 @@ bool CModInfo::AdvCrosshair()
 void CModInfo::LoadCurrentGameInfo()
 {
 	// Load up gameinfo for the current mod
-	char const *filename = "gameinfo.txt";
+	char const *filename = GAMEINFO_FILENAME;
 	m_pModData->LoadFromFile( g_pFullFileSystem, filename );
 }
 

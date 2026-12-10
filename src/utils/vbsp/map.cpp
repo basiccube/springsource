@@ -2460,7 +2460,7 @@ void CMapFile::CheckForInstances( const char *pszFileName )
 
 	char	GameInfoPath[ MAX_PATH ];
 
-	g_pFullFileSystem->RelativePathToFullPath( "gameinfo.txt", "MOD", GameInfoPath, sizeof( GameInfoPath ) );
+	g_pFullFileSystem->RelativePathToFullPath(GAMEINFO_FILENAME, "MOD", GameInfoPath, sizeof( GameInfoPath ) );
 	KeyValues *GameInfoKV = ReadKeyValuesFile( GameInfoPath );
 	if ( !GameInfoKV )
 	{

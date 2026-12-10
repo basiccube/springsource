@@ -418,7 +418,8 @@ public:
 
 #define DLCFLAGS_PRESENCE_ONLY			0x0001	// causes no search path loadout
 
-
+#define GAMEINFO_FILENAME			"gameinfo.txt"
+#define GAMEINFO_FILENAME_ALTERNATE	"gameinfo.gi"
 
 //-----------------------------------------------------------------------------
 // Base file system interface

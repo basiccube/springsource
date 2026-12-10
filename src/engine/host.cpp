@@ -1376,7 +1376,7 @@ bool XBX_SetProfileDefaultSettings( int iController )
 
 	// If the mod has no difficulty setting, only easy is allowed
 	KeyValues *modinfo = new KeyValues("ModInfo");
-	if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) )
+	if ( modinfo->LoadFromFile( g_pFileSystem, GAMEINFO_FILENAME) )
 	{
 		if ( stricmp(modinfo->GetString("nodifficulty", "0"), "1") == 0 )
 			nResultSkill = 1;

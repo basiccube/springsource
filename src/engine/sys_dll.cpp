@@ -1285,7 +1285,7 @@ void LoadEntityDLLs( const char *szBaseDir )
 
 	// Listing file for this game.
 	KeyValues *modinfo = new KeyValues("modinfo");
-	if (modinfo->LoadFromFile(g_pFileSystem, "gameinfo.txt"))
+	if (modinfo->LoadFromFile(g_pFileSystem, GAMEINFO_FILENAME))
 	{
 		Q_strncpy( gmodinfo.szInfo, modinfo->GetString("url_info"), sizeof( gmodinfo.szInfo ) );
 		Q_strncpy( gmodinfo.szDL, modinfo->GetString("url_dl"), sizeof( gmodinfo.szDL ) );

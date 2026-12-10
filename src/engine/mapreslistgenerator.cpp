@@ -502,7 +502,7 @@ void CMapReslistGenerator::OnLevelLoadStart(const char *levelName)
 
 	bool useNodeGraph = true;
 	KeyValues *modinfo = new KeyValues("ModInfo");
-	if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) )
+	if ( modinfo->LoadFromFile( g_pFileSystem, GAMEINFO_FILENAME) )
 	{
 		useNodeGraph = modinfo->GetInt( "nodegraph", 1 ) != 0;
 	}

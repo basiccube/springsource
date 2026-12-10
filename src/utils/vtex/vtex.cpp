@@ -4089,10 +4089,10 @@ int CVTex::VTex( int argc, char **argv )
 	}
 
 	// Check if we need to build 360 .pwl.vtf versions
-	KeyValues *pKeyValues = new KeyValues( "gameinfo.txt" );
+	KeyValues *pKeyValues = new KeyValues(GAMEINFO_FILENAME);
 	if ( pKeyValues != NULL )
 	{
-		if ( g_pFileSystem && pKeyValues->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) )
+		if ( g_pFileSystem && pKeyValues->LoadFromFile( g_pFileSystem, GAMEINFO_FILENAME) )
 		{
 			g_bSupportsXBox360 = pKeyValues->GetBool( "SupportsXBox360" );
 		}

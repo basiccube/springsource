@@ -682,24 +682,15 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 	// init each (seperated for ease of debugging)
 	if ( (engine = (IVEngineServer*)appSystemFactory(INTERFACEVERSION_VENGINESERVER, NULL)) == NULL )
 		return false;
-
- 	if( !STEAMWORKS_INITCEGLIBRARY() )
- 	{
- 		return false;
- 	}
  
 #if !defined(NO_STEAM)
 	#ifndef _PS3
 	if( SteamAPI_RestartAppIfNecessary( engine->GetAppID() ) )
 	{
-		STEAMWORKS_TERMCEGLIBRARY();
 		return false;
 	}
 	#endif
 #endif
-
- 	STEAMWORKS_TESTSECRETALWAYS();
- 	STEAMWORKS_SELFCHECK();
 
 	if ( (g_pVoiceServer = (IVoiceServer*)appSystemFactory(INTERFACEVERSION_VOICESERVER, NULL)) == NULL )
 		return false;
@@ -740,11 +731,8 @@ bool CServerGameDLL::DLLInit( CreateInterfaceFn appSystemFactory,
 	if ( (xboxsystem = (IXboxSystem *)appSystemFactory( XBOXSYSTEM_INTERFACE_VERSION, NULL )) == NULL )
 		return false;
 
-	if ( !CommandLine()->CheckParm( "-noscripting") )
-	{
+	if (!CommandLine()->CheckParm( "-noscripting"))
 		scriptmanager = (IScriptManager *)appSystemFactory( VSCRIPT_INTERFACE_VERSION, NULL );
-	}
-
 
 #ifdef SERVER_USES_VGUI
 	// If not running dedicated, grab the engine vgui interface

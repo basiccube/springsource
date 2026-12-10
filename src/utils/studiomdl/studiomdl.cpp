@@ -12101,10 +12101,10 @@ void ParseGameInfo()
 	gameinfoDefault.bSupportsXBox360 = false;
 	gameinfoDefault.bSupportsDX8 = true;
 	
-	KeyValues *pKeyValues = new KeyValues( "gameinfo.txt" );
+	KeyValues *pKeyValues = new KeyValues(GAMEINFO_FILENAME);
 	if ( pKeyValues != NULL )
 	{
-		if ( g_pFileSystem && pKeyValues->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) )
+		if ( g_pFileSystem && pKeyValues->LoadFromFile( g_pFileSystem, GAMEINFO_FILENAME) )
 		{
 			g_gameinfo.bSupportsXBox360		=	!!pKeyValues->GetInt( "SupportsXBox360", (int) gameinfoDefault.bSupportsXBox360 );
 			g_gameinfo.bSupportsDX8			=	!!pKeyValues->GetInt( "SupportsDX8", (int) gameinfoDefault.bSupportsDX8 );

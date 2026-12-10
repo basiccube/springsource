@@ -786,34 +786,41 @@ void CEngineVGui::PreparePanel( Panel *panel, int nZPos, bool bVisible /*= true*
 //-----------------------------------------------------------------------------
 void CEngineVGui::Init()
 {
-	const char *szDllName = "";
-	
-	if ( CommandLine()->FindParm( "-gameuidll" ) )
-	{
-		COM_TimestampedLog( "Loading gameui.dll" );
+	// Try loading gameui from the client dll first,
+	// then if that fails resort to trying to load the gameui dll
+	// and get gameui from there instead
 
-		// load the GameUI dll
-		szDllName = "gameui";
-		m_hStaticGameUIModule = g_pFileSystem->LoadModule(szDllName, "GAMEBIN", true); // LoadModule() does a GetLocalCopy() call
-		m_GameUIFactory = Sys_GetFactory(m_hStaticGameUIModule);
-		if ( !m_GameUIFactory )
-		{
-			Error( "Could not load: %s\n", szDllName );
-		}
-	}
-	else
+	const char *szDllName = "client";
+	bool bUseGameUIDLL = CommandLine()->FindParm("-gameuidll");
+	
+	// Get the gameui interfaces from client.dll
+	if (!bUseGameUIDLL)
 	{
-		// Get the gameui interfaces from client.dll
 		extern CreateInterfaceFn g_ClientFactory;
 		m_GameUIFactory = g_ClientFactory;
-		szDllName = "client";
 	}
 	
 	// get the initialization func
-	staticGameUIFuncs = (IGameUI *)m_GameUIFactory(GAMEUI_INTERFACE_VERSION, NULL);
-	if (!staticGameUIFuncs )
+	if (!bUseGameUIDLL)
+		staticGameUIFuncs = (IGameUI *)m_GameUIFactory(GAMEUI_INTERFACE_VERSION, NULL);
+
+	if (!staticGameUIFuncs)
 	{
-		Error( "Could not get IGameUI interface %s from %s\n", GAMEUI_INTERFACE_VERSION, szDllName );
+		if (!bUseGameUIDLL)
+			Warning("Could not get IGameUI interface %s from %s\n", GAMEUI_INTERFACE_VERSION, szDllName);
+
+		// Load the GameUI dll
+		COM_TimestampedLog("Loading gameui.dll");
+
+		szDllName = "gameui";
+		m_hStaticGameUIModule = g_pFileSystem->LoadModule(szDllName, "GAMEBIN", true); // LoadModule() does a GetLocalCopy() call
+		m_GameUIFactory = Sys_GetFactory(m_hStaticGameUIModule);
+		if (!m_GameUIFactory)
+			Error("Could not load: %s\n", szDllName);
+
+		staticGameUIFuncs = (IGameUI *)m_GameUIFactory(GAMEUI_INTERFACE_VERSION, NULL);
+		if (!staticGameUIFuncs)
+			Error( "Could not get IGameUI interface %s from %s\n", GAMEUI_INTERFACE_VERSION, szDllName );
 	}
 
 	if ( IsPC() )

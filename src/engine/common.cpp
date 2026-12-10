@@ -919,7 +919,7 @@ void COM_InitFilesystem( const char *pFullModPath )
 	if ( IsPC() )
 	{
 		KeyValues *modinfo = new KeyValues("ModInfo");
-		if ( modinfo->LoadFromFile( g_pFileSystem, "gameinfo.txt" ) )
+		if ( modinfo->LoadFromFile( g_pFileSystem, GAMEINFO_FILENAME ) )
 		{
 			// If it's not singleplayer_only
 			if ( V_stricmp( modinfo->GetString("type", "singleplayer_only"), "singleplayer_only") == 0 )

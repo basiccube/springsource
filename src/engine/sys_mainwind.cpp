@@ -1134,7 +1134,7 @@ bool CGame::CreateGameWindow( void )
 	char windowName[256];
 	windowName[0] = 0;
 	KeyValues *modinfo = new KeyValues("ModInfo");
-	if (modinfo->LoadFromFile(g_pFileSystem, "gameinfo.txt"))
+	if (modinfo->LoadFromFile(g_pFileSystem, GAMEINFO_FILENAME))
 	{
 		Q_strncpy( windowName, modinfo->GetString("game"), sizeof(windowName) );
 	}
@@ -1144,10 +1144,10 @@ bool CGame::CreateGameWindow( void )
 		Q_strncpy( windowName, "HALF-LIFE 2", sizeof(windowName) );
 	}
 
-	if ( IsOpenGL() )
-	{
-		V_strcat( windowName, " - OpenGL", sizeof( windowName ) );
-	}
+	if (IsOpenGL())
+		V_strcat(windowName, " - OpenGL", sizeof(windowName));
+	else
+		V_strcat(windowName, " - Direct3D 9", sizeof(windowName));
 
 #if PIX_ENABLE || defined( PIX_INSTRUMENTATION )
 	// PIX_ENABLE/PIX_INSTRUMENTATION is a big slowdown (that should never be checked in, but sometimes is by accident), so add this to the Window title too.
