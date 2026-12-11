@@ -305,23 +305,26 @@ CToolHandler_SyncMesh::CToolHandler_SyncMesh()
 //
 //////////////////////////////////////////////////////////////////////////
 
+static void HammerIpcInit();
+static void HammerIpcShutdown();
+
 class CHammerIpcServer : public CValveIpcServerUtl
 {
 public:
 	CHammerIpcServer() : CValveIpcServerUtl( "HAMMER_IPC_SERVER" )
 	{
-		AppRegisterPostInitFn( AppInit );
-		AppRegisterPreShutdownFn( AppShutdown );
+		AppRegisterPostInitFn( HammerIpcInit );
+		AppRegisterPreShutdownFn( HammerIpcShutdown );
 	}
-
-	static void AppInit() { g_HammerIpcServer.EnsureRegisteredAndRunning(); }
-	static void AppShutdown() { g_HammerIpcServer.EnsureStoppedAndUnregistered(); }
 
 public:
 	virtual BOOL ExecuteCommand( CUtlBuffer &cmd, CUtlBuffer &res );
-}
-g_HammerIpcServer;
+};
 
+CHammerIpcServer g_HammerIpcServer;
+
+static void HammerIpcInit() { g_HammerIpcServer.EnsureRegisteredAndRunning(); }
+static void HammerIpcShutdown() { g_HammerIpcServer.EnsureStoppedAndUnregistered(); }
 
 //////////////////////////////////////////////////////////////////////////
 //
