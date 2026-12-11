@@ -13,7 +13,8 @@
 #include "tier0/memdbgon.h"
 
 //char *date = "Nov 07 1998"; // "Oct 24 1996";
-char *date = __DATE__ ;
+char *date = __DATE__;
+char *g_time = __TIME__;
 
 char *mon[12] = 
 { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
@@ -76,4 +77,14 @@ static CBuildNumber g_BuildNumber;
 int build_number( void )
 {
 	return g_BuildNumber.GetBuildNumber();
+}
+
+char *build_date()
+{
+	return date;
+}
+
+char *build_time()
+{
+	return g_time;
 }

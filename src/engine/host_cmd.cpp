@@ -1542,7 +1542,7 @@ CON_COMMAND( disconnect, "Disconnect game from server." )
 CON_COMMAND( version, "Print version info string." )
 {
 	ConMsg( "Protocol version %i\nExe version %s (%s)\n", GetHostVersion(), Sys_GetVersionString(), Sys_GetProductString() );
-	ConMsg( "Exe build: " __TIME__ " " __DATE__ " (%i) (%i)\n", build_number(), GetSteamAppID() );
+	ConMsg( "Exe build: %s %s (%i) (%i)\n", build_time(), build_date(), build_number(), GetSteamAppID());
 }
 
 

@@ -118,7 +118,8 @@ void Host_EndGame (bool bShowMainMenu, const char *message, ...);
 // build info
 // day counter from Sep 30 2003
 extern int build_number( void );
-
+extern char *build_date();
+extern char *build_time();
 
 // Choke local client's/server's packets?
 extern  ConVar		host_limitlocal;      
