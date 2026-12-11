@@ -157,6 +157,8 @@ enum
 	IFACE_FAILED
 };
 
+#define CREATEINTERFACE_LASTFAILED_ENV "SPRINGSOURCE_CREATEINTERFACE_LASTFAILED"
+
 //-----------------------------------------------------------------------------
 // This function is automatically exported and allows you to access any interfaces exposed with the above macros.
 // if pReturnCode is set, it will return one of the following values (IFACE_OK, IFACE_FAILED)

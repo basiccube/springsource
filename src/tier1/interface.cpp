@@ -78,23 +78,31 @@ InterfaceReg::InterfaceReg( InstantiateInterfaceFn fn, const char *pName ) :
 void* CreateInterfaceInternal( const char *pName, int *pReturnCode )
 {
 	InterfaceReg *pCur;
-	
-	for (pCur=s_pInterfaceRegs; pCur; pCur=pCur->m_pNext)
+	for (pCur = s_pInterfaceRegs; pCur; pCur=pCur->m_pNext)
 	{
 		if (strcmp(pCur->m_pName, pName) == 0)
 		{
 			if (pReturnCode)
-			{
 				*pReturnCode = IFACE_OK;
-			}
+
+			char successEnv[256];
+			Q_snprintf(successEnv, sizeof(successEnv), "%s=NONE", CREATEINTERFACE_LASTFAILED_ENV);
+			_putenv(successEnv);
+
 			return pCur->m_CreateFn();
 		}
 	}
 	
 	if (pReturnCode)
-	{
 		*pReturnCode = IFACE_FAILED;
-	}
+
+	if (CommandLine()->CheckParm("-showliberror"))
+		Warning("CreateInterface: Failed to load interface %s\n", pName);
+
+	char failedEnv[256];
+	Q_snprintf(failedEnv, sizeof(failedEnv), "%s=%s", CREATEINTERFACE_LASTFAILED_ENV, pName);
+	_putenv(failedEnv);
+
 	return NULL;	
 }
 
@@ -464,11 +472,15 @@ CSysModule *Sys_LoadModule( const char *pModuleName )
 	{
 		// full path failed, let LoadLibrary() try to search the PATH now
 		hDLL = Sys_LoadLibrary( pModuleName );
-#if defined( _DEBUG )
-		if ( !hDLL )
+
+		bool bShowErrorMsg = CommandLine()->FindParm("-showliberror");
+#if _DEBUG
+		bShowErrorMsg = true;
+#endif
+
+		if (!hDLL && bShowErrorMsg)
 		{
-// So you can see what the error is in the debugger...
-#if defined( _WIN32 ) && !defined( _X360 )
+#if _WIN32
 			char *lpMsgBuf;
 			
 			FormatMessage( 
@@ -483,17 +495,15 @@ CSysModule *Sys_LoadModule( const char *pModuleName )
 				NULL 
 			);
 
+			char msg[512];
+			Q_snprintf(msg, sizeof(msg), "Failed to load %s:\n%s", pModuleName, lpMsgBuf);
+			::MessageBox(NULL, msg, "Error!", MB_OK | MB_SYSTEMMODAL | MB_ICONERROR);
+
 			LocalFree( (HLOCAL)lpMsgBuf );
-#elif defined( _X360 )
-			DWORD error = g_nLoadLibraryError ? g_nLoadLibraryError : GetLastError();
-			Msg( "Error(%d) - Failed to load %s:\n", error, pModuleName );
-#elif defined( _PS3 )
-			Msg( "Failed to load %s:\n", pModuleName );
 #else
 			Msg( "Failed to load %s: %s\n", pModuleName, dlerror() );
 #endif // _WIN32
 		}
-#endif // DEBUG
 	}
 
 	// If running in the debugger, assume debug binaries are okay, otherwise they must run with -allowdebug

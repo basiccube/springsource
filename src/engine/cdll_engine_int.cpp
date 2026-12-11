@@ -2502,7 +2502,11 @@ void ClientDLL_Init( void )
 
 		if ( !g_ClientDLL->Init( g_GameSystemFactory, &g_ClientGlobalVariables ) )
 		{
-			Sys_Error("Client.dll Init() in library client failed.");
+			const char *lastFailed = getenv(CREATEINTERFACE_LASTFAILED_ENV);
+			if (V_strcmp(lastFailed, "NONE") != 0)
+				Sys_Error("Client.dll Init() in library client failed.\nFailed to get interface %s", lastFailed);
+			else
+				Sys_Error("Client.dll Init() in library client failed.");
 		}
 
 		if ( g_ClientFactory )
