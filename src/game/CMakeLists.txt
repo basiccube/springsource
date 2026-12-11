@@ -36,4 +36,7 @@ add_subdirectory(server)
 add_subdirectory(client)
 add_subdirectory(matchmaking)
 add_subdirectory(puzzlemaker)
+
+if (BUILD_GAMEUI)
 add_subdirectory(gameui)
+endif()
