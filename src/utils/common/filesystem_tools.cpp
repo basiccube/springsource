@@ -136,6 +136,7 @@ bool FileSystem_Init_Normal( const char *pFilename, FSInitType_t initType, bool 
 			return false;
 
 		g_pFullFileSystem->RemoveAllSearchPaths();
+		g_pFullFileSystem->AddSearchPath( "platform", "PLATFORM" );
 		g_pFullFileSystem->AddSearchPath( "../platform", "PLATFORM" );
 		g_pFullFileSystem->AddSearchPath( ".", "GAME" );
 
@@ -149,28 +150,6 @@ bool FileSystem_Init_Normal( const char *pFilename, FSInitType_t initType, bool 
 bool FileSystem_Init( const char *pBSPFilename, int maxMemoryUsage, FSInitType_t initType, bool bOnlyUseFilename )
 {
 	Assert( CommandLine()->GetCmdLine() != NULL ); // Should have called CreateCmdLine by now.
-
-	// If this app uses VMPI, then let VMPI intercept all filesystem calls.
-#if defined( MPI )
-	if ( g_bUseMPI )
-	{
-		if ( g_bMPIMaster )
-		{
-			if ( !FileSystem_Init_Normal( pBSPFilename, initType, bOnlyUseFilename ) )
-				return false;
-
-			g_pFileSystem = g_pFullFileSystem = VMPI_FileSystem_Init( maxMemoryUsage, g_pFullFileSystem );
-			SendQDirInfo();
-		}
-		else
-		{
-			g_pFileSystem = g_pFullFileSystem = VMPI_FileSystem_Init( maxMemoryUsage, NULL );
-			RecvQDirInfo();
-		}
-		return true;
-	}
-#endif
-
 	return FileSystem_Init_Normal( pBSPFilename, initType, bOnlyUseFilename );
 }
 

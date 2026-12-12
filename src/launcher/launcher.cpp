@@ -91,6 +91,10 @@
 
 #define DEFAULT_HL2_GAMEDIR	"hl2"
 
+typedef int (*OpenLauncherUI_t)(int argc, char *argv[]);
+typedef const char *(*GetModName_t)();
+typedef const char *(*GetCurrentPath_t)();
+
 // A logging channel used during engine initialization
 DEFINE_LOGGING_CHANNEL_NO_TAGS( LOG_EngineInitialization, "EngineInitialization" );
 
@@ -1427,121 +1431,78 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 	CommandLine()->RemoveParm( "+mat_dxlevel" );
 #endif
 
-#ifndef _PS3
 	// Figure out the directory the executable is running from
 	UTIL_ComputeBaseDir();
-#endif // _PS3
+
+#ifdef _WIN32
+	// vivian; If no -game parameter was specified, open the launcher UI
+	if (!CommandLine()->CheckParm("-game"))
+	{
+		char szBuffer[4096];
+		char *pRootDir = GetBaseDirectory();
+
+		// Assemble the path to launcher_qt5
+		_snprintf(szBuffer, sizeof(szBuffer), "%s\\bin\\launcher_qt5.dll", pRootDir);
+		szBuffer[sizeof(szBuffer) - 1] = '\0';
+
+		HINSTANCE launcherUI = LoadLibraryEx(szBuffer, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+		if (launcherUI)
+		{
+			// Need to specify plugin path or else qt won't find the plugins
+			_snprintf(szBuffer, sizeof(szBuffer), "QT_PLUGIN_PATH=%s\\bin\\plugins", pRootDir);
+			szBuffer[sizeof(szBuffer) - 1] = '\0';
+			_putenv(szBuffer);
+
+			OpenLauncherUI_t openLauncherUI = (OpenLauncherUI_t)GetProcAddress(launcherUI, "OpenLauncherUI");
+
+			int launcherUIResult = openLauncherUI(__argc, __argv);
+			if (launcherUIResult > 0)
+				return launcherUIResult;
+			else
+			{
+				GetModName_t getModName = (GetModName_t)GetProcAddress(launcherUI, "GetModName");
+				GetCurrentPath_t getCurrentPath = (GetCurrentPath_t)GetProcAddress(launcherUI, "GetCurrentPath");
+
+				// Get the path set in the UI
+				const char *currentPath = getCurrentPath();
+				char cbuf[MAX_PATH];
+				_snprintf(cbuf, sizeof(cbuf), "%s", currentPath);
+				Q_FixSlashes(cbuf);
+
+				// Add the path as a env variable
+				_snprintf(szBuffer, sizeof(szBuffer), "SPRINGSOURCE_CURRENT_DIR=%s", cbuf);
+				szBuffer[sizeof(szBuffer) - 1] = '\0';
+				_putenv(szBuffer);
+
+				// Get the mod path
+				const char *launcherUIModName = getModName();
+				char buf[MAX_PATH];
+				_snprintf(buf, sizeof(buf), "%s", launcherUIModName);
+				Q_FixSlashes(buf);
+
+				if (!CommandLine()->CheckParm("-addcurrentdirpaths"))
+					CommandLine()->AppendParm("-addcurrentdirpaths", NULL);
+				CommandLine()->AppendParm("-game", buf);
+			}
+		}
+		else
+		{
+			char *pszError;
+			FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&pszError, 0, NULL);
+
+			Warning("Failed to load launcher_qt5: %s\n", pszError);
+			LocalFree(pszError);
+		}
+	}
+#endif
 
 	bool bDvdDev, bSpewDllInfo, bWaitForConsole;
 	bDvdDev         = CommandLine()->CheckParm( "-dvddev"    ) != NULL;
 	bSpewDllInfo    = CommandLine()->CheckParm( "-dllinfo"   ) != NULL;
 	bWaitForConsole = CommandLine()->CheckParm( "-vxconsole" ) != NULL;
 
-#if defined( _X360 )
-	XboxConsoleInit();
-	// sync block until vxconsole responds
-	XBX_InitConsoleMonitor( bWaitForConsole || bSpewDllInfo || bDvdDev );
-	if ( bDvdDev )
-	{
-		// just launched, signal vxconsole to sync the dvddev cache before any files get accessed
-		XBX_rSyncDvdDevCache();
-	}
-#elif defined( _PS3 )
-	ValvePS3ConsoleInitializerRAII VXBDM( bDvdDev, bSpewDllInfo, bWaitForConsole );	
-#endif
-
 #if LOADING_MEMORY_WATCHDOG 
 	g_MemWatchdog.Start();
-#endif
-
-#if defined( _X360 )
-	if ( bWaitForConsole )
-	{
-		COM_TimestampedLog( "LauncherMain: Application Start - %s", CommandLine()->GetCmdLine() );
-	}
-	if ( bSpewDllInfo )
-	{	
-		XBX_DumpDllInfo( GetBaseDirectory() );
-		Error( "Stopped!\n" );
-	}
-
-	int storageIDs[4];
-	XboxLaunch()->GetStorageID( storageIDs );
-	for ( int k = 0; k < 4; ++ k )
-	{
-		DWORD storageID = storageIDs[k];
-		if ( XBX_DescribeStorageDevice( storageID ) )
-		{
-			// Validate the storage device
-			XDEVICE_DATA deviceData;
-			DWORD ret = XContentGetDeviceData( storageID, &deviceData );
-			if ( ret != ERROR_SUCCESS )
-			{
-				// Device was removed
-				storageID = XBX_INVALID_STORAGE_ID;
-				XBX_QueueEvent( XEV_LISTENER_NOTIFICATION, WM_SYS_STORAGEDEVICESCHANGED, 0, 0 );
-			}
-		}
-		XBX_SetStorageDeviceId( k, storageID );
-	}
-
-	int userID = XboxLaunch()->GetUserID();
-	userID = XBX_INVALID_USER_ID;			// TODO: currently game cannot recover from a restart with users signed-in
-	if ( userID == XBX_INVALID_USER_ID )
-	{
-		// didn't come from restart, start up with guest settings
-		XUSER_SIGNIN_INFO info;
-		for ( int i = 0; i < 4; ++i )
-		{
-			if ( ERROR_NO_SUCH_USER != XUserGetSigninInfo( i, 0, &info ) )
-			{
-				userID = i;
-				break;
-			}
-		}
-
-		XBX_SetNumGameUsers( 0 );
-		XBX_SetPrimaryUserId( XBX_INVALID_USER_ID );
-		XBX_ResetUserIdSlots();
-		XBX_SetPrimaryUserIsGuest( 1 );
-	}
-	else
-	{
-		int numGameUsers;
-		char slot2ctrlr[4];
-		char slot2guest[4];
-		XboxLaunch()->GetSlotUsers( numGameUsers, slot2ctrlr, slot2guest );
-
-		XBX_SetNumGameUsers( numGameUsers );
-		XBX_SetPrimaryUserId( userID );
-		if ( numGameUsers == 1 && slot2guest[0] == 1 )
-			XBX_SetPrimaryUserIsGuest( 1 );
-		else
-			XBX_SetPrimaryUserIsGuest( 0 );
-
-		for ( int k = 0; k < 4; ++ k )
-		{
-			XBX_SetUserId( k, slot2ctrlr[k] );
-			XBX_SetUserIsGuest( k, slot2guest[k] );
-		}
-	}
-
-#ifdef POSIX
-	{
-		struct stat st;
-		if ( stat( RELAUNCH_FILE, &st ) == 0 ) 
-		{
-			unlink( RELAUNCH_FILE );
-		}
-	}
-#endif
-
-	DevMsg( "[X360 LAUNCH] Started with the following payload:\n" );
-	DevMsg( "              Num Game Users   = %d\n", XBX_GetNumGameUsers() );
-	for ( int k = 0; k < XUSER_MAX_COUNT; ++ k )
-	{
-		DevMsg( "              Storage Device %d = 0x%08X\n", XBX_GetStorageDeviceId( k ) );
-	}
 #endif
 
 	// check for a named executable

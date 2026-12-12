@@ -1,0 +1,10 @@
+bin/
+doc/
+include/
+lib/
+mkspecs/
+phrasebooks/
+plugins/
+qml/
+resources/
+translations/

@@ -2051,10 +2051,7 @@ bool CModAppSystemGroup::Create()
 
 			if ( !g_pIfaceMatchFramework )
 			{
-				if( IsPS3() )
-					return false;
-				else
-					Sys_Error( "Could not get matchmaking.dll interface from library matchmaking" );
+				Sys_Error( "Could not get matchmaking.dll interface from library matchmaking" );
 			}
 			
 			// matchmaking.dll wasn't loaded by the time tier2 libraries were connecting,
@@ -2063,19 +2060,13 @@ bool CModAppSystemGroup::Create()
 		}
 		else
 		{
-			if( IsPS3() )
-				return false;
-			else
-				Sys_Error( "Could not find factory interface in library matchmaking" );
+			Sys_Error( "Could not find factory interface in library matchmaking" );
 		}
 	}
 	else
 	{	
 		// library failed to load
-		if( IsPS3() )
-			return false;
-		else
-			Sys_Error( "Could not load library matchmaking" );
+		Sys_Error( "Could not load library matchmaking" );
 	}
 
 	AddSystem( g_pIfaceMatchFramework, IMATCHFRAMEWORK_VERSION_STRING );

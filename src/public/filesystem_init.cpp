@@ -590,32 +590,23 @@ static void FileSystem_AddLoadedSearchPath(
 	// Add language, mod, and gamebin search paths automatically.
 	if ( Q_stricmp( pPathID, "game" ) == 0 )
 	{
-		bool bDoAllPaths = true;
-#if defined( _X360 ) && defined( LEFT4DEAD )
-		// hl2 is a vestigal mistake due to shaders, xbox needs to prevent any search path bloat
-		if ( V_stristr( fullLocationPath, "\\hl2" ) )
-		{
-			bDoAllPaths = false;
-		}
-#endif
-
 		// add the language path, needs to be topmost, generally only contains audio
 		// and the language localized movies (there are 2 version one normal, one LV)
 		// this trumps the LV english movie as desired for the language
-		if ( initInfo.m_pLanguage && bDoAllPaths )
+		if ( initInfo.m_pLanguage )
 		{
 			AddLanguageGameDir( initInfo.m_pFileSystem, fullLocationPath, initInfo.m_pLanguage );
 		}
 
 		// next add the low violence path
-		if ( bLowViolence && bDoAllPaths )
+		if ( bLowViolence )
 		{
 			char szPath[MAX_PATH];
 			Q_snprintf( szPath, sizeof(szPath), "%s_lv", fullLocationPath );
 			initInfo.m_pFileSystem->AddSearchPath( szPath, pPathID, PATH_ADD_TO_TAIL );
 		}
 		
-		if ( CommandLine()->FindParm( "-tempcontent" ) != 0 && bDoAllPaths )
+		if ( CommandLine()->FindParm( "-tempcontent" ) != 0 )
 		{
 			char szPath[MAX_PATH];
 			Q_snprintf( szPath, sizeof(szPath), "%s_tempcontent", fullLocationPath );
@@ -630,11 +621,8 @@ static void FileSystem_AddLoadedSearchPath(
 			Q_strncpy( initInfo.m_ModPath, fullLocationPath, sizeof( initInfo.m_ModPath ) );
 		}
 	
-		if ( bDoAllPaths )
-		{
-			// add the game bin
-			AddGameBinDir( initInfo.m_pFileSystem, fullLocationPath );
-		}
+		// add the game bin
+		AddGameBinDir( initInfo.m_pFileSystem, fullLocationPath );
 	}
 
 	initInfo.m_pFileSystem->AddSearchPath( fullLocationPath, pPathID, PATH_ADD_TO_TAIL );
@@ -681,6 +669,15 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 
 	bool bLowViolence = IsLowViolenceBuild();
 	bool bFirstGamePath = true;
+
+	// HACK!!!: vivian; This is just so that I can put game files outside of the build directory
+	char *currentDir = getenv("SPRINGSOURCE_CURRENT_DIR");
+	bool bAddCurrentDirPaths = CommandLine()->CheckParm("-addcurrentdirpaths");
+	if (currentDir)
+	{
+		Q_strlower(currentDir);
+		Q_FixSlashes(currentDir);
+	}
 	
 	for ( KeyValues *pCur=pSearchPaths->GetFirstValue(); pCur; pCur=pCur->GetNextValue() )
 	{
@@ -691,6 +688,18 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 		{
 			pLocation += strlen( GAMEINFOPATH_TOKEN );
 			FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, initInfo.m_pDirectoryName, pLocation, bLowViolence );
+
+			if (bAddCurrentDirPaths && currentDir)
+			{
+				char modDir[128];
+				Q_FileBase(initInfo.m_pDirectoryName, modDir, sizeof(modDir));
+
+				char relativePath[MAX_PATH];
+				Q_snprintf(relativePath, sizeof(relativePath), "%s\\%s", modDir, pLocation);
+				Q_FixSlashes(relativePath);
+
+				FileSystem_AddLoadedSearchPath(initInfo, pPathID, &bFirstGamePath, baseDir, relativePath, bLowViolence);
+			}
 		}
 		else if ( Q_stristr( pLocation, BASESOURCEPATHS_TOKEN ) == pLocation )
 		{
@@ -718,34 +727,17 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 				V_snprintf( ep1EraPath, sizeof( ep1EraPath ), "..%c%s", CORRECT_PATH_SEPARATOR, pLocation );
 				FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, baseDir, ep1EraPath, bLowViolence );
 			}
+
+			if (bAddCurrentDirPaths && currentDir)
+				FileSystem_AddLoadedSearchPath(initInfo, pPathID, &bFirstGamePath, currentDir, pLocation, bLowViolence);
 		}
 		else
 		{
 			FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, baseDir, pLocation, bLowViolence );
+			if (bAddCurrentDirPaths && currentDir)
+				FileSystem_AddLoadedSearchPath(initInfo, pPathID, &bFirstGamePath, currentDir, pLocation, bLowViolence);
 		}
 	}
-
-#ifdef _PS3
-	// get the Moddirname
-	const char *pModName;
-	for ( pModName = initInfo.m_ModPath + strlen(initInfo.m_ModPath) - 1 ;
-		pModName > initInfo.m_ModPath && *(pModName-1) != '/' ;
-		pModName--);
-	// Always base GAMEBIN PRX location off of main PRX path (unless content and PRX paths are same)
-	if ( Q_strncmp( g_pPS3PathInfo->GameImagePath(), g_pPS3PathInfo->PrxPath(), Q_strlen( g_pPS3PathInfo->GameImagePath() ) ) )
-	{
-		char gamebindir[CELL_GAME_PATH_MAX];
-		V_snprintf( gamebindir, CELL_GAME_PATH_MAX, "%s/../%s", g_pPS3PathInfo->PrxPath(), pModName );
-		AddGameBinDir( initInfo.m_pFileSystem, gamebindir, true );
-	}
-	// Always force patch to be the head of GAMEBIN
-	if ( g_pPS3PathInfo->IsPatched() )
-	{
-		char gamebindir[CELL_GAME_PATH_MAX];
-		V_snprintf( gamebindir, CELL_GAME_PATH_MAX, "%s/%s", g_pPS3PathInfo->GamePatchBasePath(), pModName );
-		AddGameBinDir( initInfo.m_pFileSystem, gamebindir, true );
-	}
-#endif
 
 	pMainFile->deleteThis();
 
@@ -763,6 +755,17 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 	char pPlatformPath[MAX_PATH];
 	V_ComposeFileName( baseDir, "platform", pPlatformPath, sizeof(pPlatformPath) );
 	initInfo.m_pFileSystem->AddSearchPath( pPlatformPath, "GAME", PATH_ADD_TO_TAIL );
+	initInfo.m_pFileSystem->AddSearchPath( pPlatformPath, "PLATFORM", PATH_ADD_TO_TAIL );
+
+	// vivian; Add the "platform" directory that's in the currentDir path
+	if (bAddCurrentDirPaths && currentDir != NULL)
+	{
+		char pCoreCurrentPath[MAX_PATH];
+		V_ComposeFileName(currentDir, "platform", pCoreCurrentPath, sizeof(pCoreCurrentPath));
+
+		initInfo.m_pFileSystem->AddSearchPath(pCoreCurrentPath, "GAME", PATH_ADD_TO_TAIL);
+		initInfo.m_pFileSystem->AddSearchPath(pCoreCurrentPath, "PLATFORM", PATH_ADD_TO_TAIL);
+	}
 
 	// these specialized tool paths are not used on 360 and cause a costly constant perf tax, so inhibited
 	if ( IsPC() )
@@ -824,48 +827,6 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 
 #ifdef _DEBUG	
 	initInfo.m_pFileSystem->PrintSearchPaths();
-#endif
-
-#if defined( ENABLE_RUNTIME_STACK_TRANSLATION ) && !defined( _GAMECONSOLE )
-	//copy search paths to stack tools so it can grab pdb's from all over. But only on P4 or Steam Beta builds
-	if( (CommandLine()->FindParm( "-steam" ) == 0) || //not steam
-		(CommandLine()->FindParm( "-internalbuild" ) != 0) ) //steam beta is ok
-	{
-		char szSearchPaths[4096];
-		//int CBaseFileSystem::GetSearchPath( const char *pathID, bool bGetPackFiles, char *pPath, int nMaxLen )
-		int iLength1 = initInfo.m_pFileSystem->GetSearchPath( "EXECUTABLE_PATH", false, szSearchPaths, 4096 );
-		if( iLength1 == 1 )
-			iLength1 = 0;
-
-		int iLength2 = initInfo.m_pFileSystem->GetSearchPath( "GAMEBIN", false, szSearchPaths + iLength1, 4096 - iLength1 );
-		if( (iLength2 > 1) && (iLength1 > 1) )
-		{
-			szSearchPaths[iLength1 - 1] = ';'; //replace first null terminator
-		}
-
-		const char *szAdditionalPath = CommandLine()->ParmValue( "-AdditionalPDBSearchPath" );
-		if( szAdditionalPath && szAdditionalPath[0] )
-		{
-			int iLength = iLength1;
-			if( iLength2 > 1 )
-				iLength += iLength2;
-
-			if( iLength != 0 )
-			{
-				szSearchPaths[iLength - 1] = ';'; //replaces null terminator
-			}
-			V_strncpy( &szSearchPaths[iLength], szAdditionalPath, 4096 - iLength );			
-		}
-
-		//Append the perforce symbol server last. Documentation says that "srv*\\perforce\symbols" should work, but it doesn't.
-		//"symsrv*symsrv.dll*\\perforce\symbols" which the docs say is the same statement, works.
-		{
-			V_strncat( szSearchPaths, ";symsrv*symsrv.dll*\\\\perforce\\symbols", 4096 );
-		}
-
-		SetStackTranslationSymbolSearchPath( szSearchPaths );
-		//MessageBox( NULL, szSearchPaths, "Search Paths", 0 );
-	}
 #endif
 
 	return FS_OK;

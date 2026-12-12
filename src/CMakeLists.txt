@@ -43,6 +43,10 @@ add_compile_definitions(
 	PLATFORM_WINDOWS
 )
 
+if (QT5_MISSING)
+	add_compile_definitions(QT5_MISSING)
+endif()
+
 add_link_options(
 	/NODEFAULTLIB:libc
 	/NODEFAULTLIB:libcd
@@ -202,6 +206,9 @@ endif()
 if (BUILD_LAUNCHER)
 add_subdirectory(launcher)
 add_subdirectory(launcher_main)
+if (NOT QT5_MISSING)
+add_subdirectory(launcher_qt5)
+endif()
 endif()
 
 # Dedicated Server
