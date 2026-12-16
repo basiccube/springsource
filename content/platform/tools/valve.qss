@@ -111,3 +111,14 @@ QListView::item:hover:selected
 	background: #4A4B4C;
 	border-color: #4C4D4E;
 }
+
+QHeaderView::section
+{
+	background: #393837;
+	color: #DBDBDB;
+	padding-left: 2px;
+	
+	border: 4px;
+	border-radius: 2px;
+	border-image: url(tools:/images/base/frame.png);
+}

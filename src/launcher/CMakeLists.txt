@@ -16,3 +16,7 @@ target_link_libraries(launcher
 	tier3 
 	tier2
 )
+
+if (WIN32)
+	target_link_libraries(launcher dlfcn-win32)
+endif()

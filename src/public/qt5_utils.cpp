@@ -4,19 +4,19 @@
 #include <QtCore/QFile>
 #include <QtWidgets/QApplication>
 
-QString g_stylePath;
+QString g_toolsPath;
 
 void Qt_InitStylePath(QString &str)
 {
 	char stylePath[MAX_PATH];
-	g_pFullFileSystem->RelativePathToFullPath(QT_STYLE_PATH, "PLATFORM", stylePath, sizeof(stylePath));
+	g_pFullFileSystem->RelativePathToFullPath(QT_TOOLS_PATH, "PLATFORM", stylePath, sizeof(stylePath));
 	str = stylePath;
 }
 
 void Qt_LoadStyleSheet(QApplication *app, QWidget *parent)
 {
 	char stylesheetPath[MAX_PATH];
-	Q_snprintf(stylesheetPath, sizeof(stylesheetPath), "%s/%s", QT_STYLE_PATH, QT_STYLESHEET_FILE);
+	Q_snprintf(stylesheetPath, sizeof(stylesheetPath), "%s/%s", QT_TOOLS_PATH, QT_STYLESHEET_FILE);
 
 	char fullPath[MAX_PATH];
 	g_pFullFileSystem->RelativePathToFullPath(stylesheetPath, "PLATFORM", fullPath, sizeof(fullPath));
@@ -30,7 +30,7 @@ void Qt_LoadStyleSheet(QApplication *app, QWidget *parent)
 		return;
 	}
 
-	QString fixedPath(g_stylePath);
+	QString fixedPath(g_toolsPath);
 	fixedPath.replace("\\", "/");
 
 	// Replace the relative paths as the sheet assumes that it is in a "qss" folder
@@ -42,11 +42,12 @@ void Qt_LoadStyleSheet(QApplication *app, QWidget *parent)
 
 void Qt_InitStyle(QApplication *app, QWidget *parent)
 {
-	Qt_InitStylePath(g_stylePath);
+	Qt_InitStylePath(g_toolsPath);
 	Qt_LoadStyleSheet(app, parent);
 }
 
 QString Qt_GetImagePath(QString str)
-{
-	return g_stylePath + "/images/" + str;
-}
+{ return g_toolsPath + "/images/" + str; }
+
+QString Qt_GetToolsPath(QString str)
+{ return g_toolsPath + "/" + str; }

@@ -7,11 +7,10 @@
 //==================================================================//
 
 #if defined( _WIN32 )
-#if !defined( _X360 )
 #include <windows.h>
 #include "shlwapi.h" // registry stuff
 #include <direct.h>
-#endif
+#include <dlfcn-win32/dlfcn.h>
 #elif defined ( OSX ) 
 #include <Carbon/Carbon.h>
 #elif defined ( LINUX )
@@ -19,8 +18,6 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#elif defined ( _PS3 )
-// nothing here for now...
 #else
 #error
 #endif
@@ -1434,7 +1431,6 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 	// Figure out the directory the executable is running from
 	UTIL_ComputeBaseDir();
 
-#ifdef _WIN32
 	// vivian; If no -game parameter was specified, open the launcher UI
 	if (!CommandLine()->CheckParm("-game"))
 	{
@@ -1442,26 +1438,26 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 		char *pRootDir = GetBaseDirectory();
 
 		// Assemble the path to launcher_qt5
-		_snprintf(szBuffer, sizeof(szBuffer), "%s\\bin\\launcher_qt5.dll", pRootDir);
+		_snprintf(szBuffer, sizeof(szBuffer), "%s\\bin\\launcher_qt5%s", pRootDir, DLL_EXT_STRING);
+		Q_FixSlashes(szBuffer);
 		szBuffer[sizeof(szBuffer) - 1] = '\0';
 
-		HINSTANCE launcherUI = LoadLibraryEx(szBuffer, NULL, LOAD_WITH_ALTERED_SEARCH_PATH);
+		void *launcherUI = dlopen(szBuffer, NULL);
 		if (launcherUI)
 		{
 			// Need to specify plugin path or else qt won't find the plugins
 			_snprintf(szBuffer, sizeof(szBuffer), "QT_PLUGIN_PATH=%s\\bin\\plugins", pRootDir);
+			Q_FixSlashes(szBuffer);
 			szBuffer[sizeof(szBuffer) - 1] = '\0';
 			_putenv(szBuffer);
 
-			OpenLauncherUI_t openLauncherUI = (OpenLauncherUI_t)GetProcAddress(launcherUI, "OpenLauncherUI");
+			OpenLauncherUI_t openLauncherUI = (OpenLauncherUI_t)dlsym(launcherUI, "OpenLauncherUI");
 
 			int launcherUIResult = openLauncherUI(__argc, __argv);
 			if (launcherUIResult > 0)
-				return launcherUIResult;
-			else
 			{
-				GetModName_t getModName = (GetModName_t)GetProcAddress(launcherUI, "GetModName");
-				GetCurrentPath_t getCurrentPath = (GetCurrentPath_t)GetProcAddress(launcherUI, "GetCurrentPath");
+				GetModName_t getModName = (GetModName_t)dlsym(launcherUI, "GetModName");
+				GetCurrentPath_t getCurrentPath = (GetCurrentPath_t)dlsym(launcherUI, "GetCurrentPath");
 
 				// Get the path set in the UI
 				const char *currentPath = getCurrentPath();
@@ -1471,30 +1467,36 @@ extern "C" DLL_EXPORT int LauncherMain( int argc, char **argv )
 
 				// Add the path as a env variable
 				_snprintf(szBuffer, sizeof(szBuffer), "SPRINGSOURCE_CURRENT_DIR=%s", cbuf);
+				Q_FixSlashes(szBuffer);
 				szBuffer[sizeof(szBuffer) - 1] = '\0';
 				_putenv(szBuffer);
 
 				// Get the mod path
 				const char *launcherUIModName = getModName();
 				char buf[MAX_PATH];
-				_snprintf(buf, sizeof(buf), "%s", launcherUIModName);
+				_snprintf(buf, sizeof(buf), "\"%s\"", launcherUIModName);
 				Q_FixSlashes(buf);
 
 				if (!CommandLine()->CheckParm("-addcurrentdirpaths"))
 					CommandLine()->AppendParm("-addcurrentdirpaths", NULL);
 				CommandLine()->AppendParm("-game", buf);
 			}
+			else
+				return launcherUIResult;
 		}
 		else
 		{
+#ifdef _WIN32
 			char *pszError;
 			FormatMessage(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, NULL, GetLastError(), MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT), (LPTSTR)&pszError, 0, NULL);
 
 			Warning("Failed to load launcher_qt5: %s\n", pszError);
 			LocalFree(pszError);
+#else
+			Warning("Failed to load launcher_qt5: %s\n", dlerror());
+#endif
 		}
 	}
-#endif
 
 	bool bDvdDev, bSpewDllInfo, bWaitForConsole;
 	bDvdDev         = CommandLine()->CheckParm( "-dvddev"    ) != NULL;
