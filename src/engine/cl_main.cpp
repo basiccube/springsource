@@ -3014,6 +3014,23 @@ void CL_GetStartupImage( char *pOutBuffer, int nOutBufferSize )
 	const AspectRatioInfo_t &aspectRatioInfo = materials->GetAspectRatioInfo();
 	int nWhich = CL_GetStartupIndex();
 	V_snprintf( pOutBuffer, nOutBufferSize, "console/portal2_product_%d%s", nWhich, ( aspectRatioInfo.m_bIsWidescreen ? "_widescreen" : "" ) );
+
+	char szCheckBG[_MAX_PATH];
+	Q_snprintf(szCheckBG, sizeof(szCheckBG), "materials/%s.vtf", pOutBuffer);
+
+	// vivian; Revert to getting the background from chapterbackgrounds if the above doesn't exist
+	if (!g_pFileSystem->FileExists(szCheckBG, "GAME"))
+	{
+		char szBackgroundName[_MAX_PATH];
+		CL_GetBackgroundLevelName(szBackgroundName, sizeof(szBackgroundName), false);
+
+		Q_snprintf(pOutBuffer, nOutBufferSize, "console/%s_%s", szBackgroundName, (aspectRatioInfo.m_bIsWidescreen ? "_widescreen" : ""));
+		Q_snprintf(szCheckBG, sizeof(szCheckBG), "materials/%s.vtf", pOutBuffer);
+
+		// If this also fails, then just use background01
+		if (!g_pFileSystem->FileExists(szCheckBG, "GAME"))
+			Q_strncpy(pOutBuffer, (aspectRatioInfo.m_bIsWidescreen ? "console/background01_widescreen" : "console/background01"), nOutBufferSize);
+	}
 }
 
 //-----------------------------------------------------------------------------

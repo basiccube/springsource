@@ -32,7 +32,7 @@ void ReadLauncherConfig()
 
 void WriteLauncherConfig()
 {
-	toml::value conf;
+	toml::value conf{};
 	conf["mod_path"] = g_currentPath.toUtf8().constData();
 
 	QString str(toml::format(conf).c_str());

@@ -292,12 +292,13 @@ void CM_InitPortalOpenState( CCollisionBSPData *pBSPData )
 	}
 }
 
+static ConVar paint_force_enable("paint_force_enable", "0", 0, "Enable paint in all maps");
 
 void CM_RegisterPaintMap( CCollisionBSPData *pBSPData )
 {
 	char* paintStr = V_stristr( pBSPData->map_entitystring.Get(), "paintinmap" );
-	bool bMapHasPaint = false;
-	if ( paintStr )
+	bool bMapHasPaint = paint_force_enable.GetBool();
+	if ( paintStr && !bMapHasPaint )
 	{
 		KeyValues *kv = KeyValues::FromString( "", paintStr );
 		KeyValues * firstVal =  kv->GetFirstValue();

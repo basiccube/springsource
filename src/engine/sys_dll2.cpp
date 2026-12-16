@@ -1922,18 +1922,7 @@ void Sys_Version( bool bDedicated )
 	AppId_t unSteamAppID = k_uAppIdInvalid;
 
 	if ( !ParseSteamInfFile( "steam.inf", unSteamAppID ) )
-	{
-		Sys_Error( "Unable to load version from steam.inf" );
-	}
-
-	if ( !g_pFileSystem->IsSteam() )
-	{
-		// if we aren't launched by Steam try reading a local perforce inf file
-		// this lets us tell the internal staging/main builds to use the right app ids
-		// if we arent launched by steam - we havent resolved our universe yet so we dont know
-		// what it is - so check perforce.inf always for now
-		ParsePerforceInfFile( "perforce.inf", unSteamAppID );
-	}
+		Warning( "Unable to load version from steam.inf" );
 
 	if ( unSteamAppID != k_uAppIdInvalid && (!g_pFileSystem->IsSteam() || bDedicated ) )
 	{
@@ -1950,13 +1939,6 @@ void Sys_Version( bool bDedicated )
 			fclose( f );
 		}
 	}
-
-#ifdef _WIN32
-	else
-	{		
-		AssertMsg( !g_pFileSystem->FileExists( "perforce.inf" ), "<mod dir>\\perforce.inf included in a steam cache, remove it!" );
-	}
-#endif // _WIN32
 #endif 
 }
 
