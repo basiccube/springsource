@@ -367,17 +367,13 @@ void COptionsSubAudio::OpenThirdPartySoundCreditsDialog()
 
 COptionsSubAudioThirdPartyCreditsDlg::COptionsSubAudioThirdPartyCreditsDlg( vgui::VPANEL hParent ) : BaseClass( NULL, NULL )
 {
-	SetProportional( true );
-
 #ifdef SWARM_DLL
 	// parent is ignored, since we want look like we're steal focus from the parent (we'll become modal below)
 	SetScheme( "SwarmScheme" );
 #endif
 
 	SetTitle( "#GameUI_ThirdPartyAudio_Title", true );
-	SetSize( 
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 500 ),
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 200 ) );
+	SetSize(500, 200);
 
 	MoveToCenterOfScreen();
 	SetSizeable( false );

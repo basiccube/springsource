@@ -1341,17 +1341,13 @@ void COptionsSubVideo::OpenThirdPartyVideoCreditsDialog()
 
 COptionsSubVideoThirdPartyCreditsDlg::COptionsSubVideoThirdPartyCreditsDlg( vgui::VPANEL hParent ) : BaseClass( NULL, NULL )
 {
-	SetProportional( true );
-
 	// parent is ignored, since we want look like we're steal focus from the parent (we'll become modal below)
 #ifdef SWARM_DLL
 	SetScheme( "SwarmScheme" );
 #endif
 
 	SetTitle("#GameUI_ThirdPartyVideo_Title", true);
-	SetSize( 
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 500 ),
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 200 ) );
+	SetSize(500, 200);
 
 	MoveToCenterOfScreen();
 	SetSizeable( false );

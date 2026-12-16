@@ -40,13 +40,12 @@ using namespace vgui;
 //-----------------------------------------------------------------------------
 COptionsDialog::COptionsDialog(vgui::Panel *parent, OptionsDialogTabStyle iTabStyle) : PropertyDialog(parent, "OptionsDialog")
 {
-	SetProportional( true );
 	SetDeleteSelfOnClose( true );
 	SetBounds( 
 		0, 
 		0, 
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 512 ),
-		vgui::scheme()->GetProportionalScaledValueEx( GetScheme(), 415 )
+		512,
+		415
 	);
 	SetSizeable( false );
 
