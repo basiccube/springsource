@@ -445,7 +445,7 @@ void FileSystem_UpdateAddonSearchPaths( IFileSystem *pFileSystem )
 
 				if ( V_stristr( pszAddonName, ".vpk" ) )
 				{
-					pFileSystem->AddVPKFile( addOnPath, PATH_ADD_TO_TAIL );
+					pFileSystem->AddVPKFile( addOnPath, NULL, PATH_ADD_TO_TAIL );
 				}
 				else
 				{

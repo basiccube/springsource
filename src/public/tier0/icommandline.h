@@ -48,7 +48,7 @@ public:
 // this interface used to lie in the vstdlib library.
 //-----------------------------------------------------------------------------
 PLATFORM_INTERFACE ICommandLine *CommandLine();
-
+PLATFORM_INTERFACE ICommandLine *CommandLine_Tier0();
 
 //-----------------------------------------------------------------------------
 // Process related functions

@@ -606,25 +606,29 @@ static void FileSystem_AddLoadedSearchPath(
 			initInfo.m_pFileSystem->AddSearchPath( szPath, pPathID, PATH_ADD_TO_TAIL );
 		}
 		
-		if ( CommandLine()->FindParm( "-tempcontent" ) != 0 )
+		if (V_stristr(fullLocationPath, ".vpk") == NULL)
 		{
-			char szPath[MAX_PATH];
-			Q_snprintf( szPath, sizeof(szPath), "%s_tempcontent", fullLocationPath );
-			initInfo.m_pFileSystem->AddSearchPath( szPath, pPathID, PATH_ADD_TO_TAIL );
-		}
+			if (CommandLine()->FindParm("-tempcontent") != 0)
+			{
+				char szPath[MAX_PATH];
+				Q_snprintf(szPath, sizeof(szPath), "%s_tempcontent", fullLocationPath);
+				initInfo.m_pFileSystem->AddSearchPath(szPath, pPathID, PATH_ADD_TO_TAIL);
+			}
 
-		// mark the first "game" dir as the "MOD" dir
-		if ( *bFirstGamePath )
-		{
-			*bFirstGamePath = false;
-			initInfo.m_pFileSystem->AddSearchPath( fullLocationPath, "MOD", PATH_ADD_TO_TAIL );
-			Q_strncpy( initInfo.m_ModPath, fullLocationPath, sizeof( initInfo.m_ModPath ) );
+			// mark the first "game" dir as the "MOD" dir
+			if (*bFirstGamePath)
+			{
+				*bFirstGamePath = false;
+				initInfo.m_pFileSystem->AddSearchPath(fullLocationPath, "MOD", PATH_ADD_TO_TAIL);
+				Q_strncpy(initInfo.m_ModPath, fullLocationPath, sizeof(initInfo.m_ModPath));
+			}
+
+			// add the game bin
+			AddGameBinDir(initInfo.m_pFileSystem, fullLocationPath);
 		}
-	
-		// add the game bin
-		AddGameBinDir( initInfo.m_pFileSystem, fullLocationPath );
 	}
 
+	Msg("Mounting '%s', ID: %s\n", fullLocationPath, pPathID);
 	initInfo.m_pFileSystem->AddSearchPath( fullLocationPath, pPathID, PATH_ADD_TO_TAIL );
 }
 
@@ -672,7 +676,7 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 
 	// HACK!!!: vivian; This is just so that I can put game files outside of the build directory
 	char *currentDir = getenv("SPRINGSOURCE_CURRENT_DIR");
-	bool bAddCurrentDirPaths = CommandLine()->CheckParm("-addcurrentdirpaths");
+	bool bAddCurrentDirPaths = CommandLine()->CheckParm("-addcurrentdirpaths") && currentDir;
 	if (currentDir)
 	{
 		Q_strlower(currentDir);
@@ -683,13 +687,18 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 	{
 		const char *pPathID = pCur->GetName();
 		const char *pLocation = pCur->GetString();
-		
-		if ( Q_stristr( pLocation, GAMEINFOPATH_TOKEN ) == pLocation )
-		{
-			pLocation += strlen( GAMEINFOPATH_TOKEN );
-			FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, initInfo.m_pDirectoryName, pLocation, bLowViolence );
 
-			if (bAddCurrentDirPaths && currentDir)
+		const char *pszBaseDir = baseDir;
+		const char *pszCurrentDir = currentDir;
+		const char *pszCurrentLocation = pLocation;
+		
+		bool bCurrentLocationSet = false;
+		if (Q_stristr(pLocation, GAMEINFOPATH_TOKEN) == pLocation)
+		{
+			pLocation += strlen(GAMEINFOPATH_TOKEN);
+			pszBaseDir = initInfo.m_pDirectoryName;
+
+			if (bAddCurrentDirPaths)
 			{
 				char modDir[128];
 				Q_FileBase(initInfo.m_pDirectoryName, modDir, sizeof(modDir));
@@ -698,44 +707,136 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 				Q_snprintf(relativePath, sizeof(relativePath), "%s\\%s", modDir, pLocation);
 				Q_FixSlashes(relativePath);
 
-				FileSystem_AddLoadedSearchPath(initInfo, pPathID, &bFirstGamePath, baseDir, relativePath, bLowViolence);
+				pszCurrentDir = baseDir;
+				pszCurrentLocation = relativePath;
+				bCurrentLocationSet = true;
 			}
 		}
-		else if ( Q_stristr( pLocation, BASESOURCEPATHS_TOKEN ) == pLocation )
-		{
-			// This is a special identifier that tells it to add the specified path for all source engine versions equal to or prior to this version.
-			// So in Orange Box, if they specified:
-			//		|all_source_engine_paths|hl2
-			// it would add the ep2\hl2 folder and the base (ep1-era) hl2 folder.
-			//
-			// We need a special identifier in the gameinfo.txt here because the base hl2 folder exists in different places.
-			// In the case of a game or a Steam-launched dedicated server, all the necessary prior engine content is mapped in with the Steam depots,
-			// so we can just use the path as-is.
+		else if (Q_stristr(pLocation, BASESOURCEPATHS_TOKEN) == pLocation)
+			pLocation += strlen(BASESOURCEPATHS_TOKEN);
 
-			// In the case of an hldsupdatetool dedicated server, the base hl2 folder is "..\..\hl2" (since we're up in the 'orangebox' folder).
-												   
-			pLocation += strlen( BASESOURCEPATHS_TOKEN );
+		if (!bCurrentLocationSet)
+			pszCurrentLocation = pLocation;
 
-			// Add the Orange-box path (which also will include whatever the depots mapped in as well if we're 
-			// running a Steam-launched app).
-			FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, baseDir, pLocation, bLowViolence );
+		CUtlStringList locationList;
 
-			if ( FileSystem_IsHldsUpdateToolDedicatedServer() )
-			{			
-				// If we're using the hldsupdatetool dedicated server, then go up a directory to get the ep1-era files too.
-				char ep1EraPath[MAX_PATH];
-				V_snprintf( ep1EraPath, sizeof( ep1EraPath ), "..%c%s", CORRECT_PATH_SEPARATOR, pLocation );
-				FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, baseDir, ep1EraPath, bLowViolence );
-			}
-
-			if (bAddCurrentDirPaths && currentDir)
-				FileSystem_AddLoadedSearchPath(initInfo, pPathID, &bFirstGamePath, currentDir, pLocation, bLowViolence);
-		}
+		// Don't bother doing any wildcard expansion unless it has wildcards.  This avoids the weird
+		// thing with xxx_dir.vpk files being referred to simply as xxx.vpk.
+		if (V_stristr(pLocation, "?") == NULL && V_stristr(pLocation, "*") == NULL)
+			locationList.CopyAndAddToTail(pLocation);
 		else
 		{
-			FileSystem_AddLoadedSearchPath( initInfo, pPathID, &bFirstGamePath, baseDir, pLocation, bLowViolence );
-			if (bAddCurrentDirPaths && currentDir)
-				FileSystem_AddLoadedSearchPath(initInfo, pPathID, &bFirstGamePath, currentDir, pLocation, bLowViolence);
+			// TODO: vivian; Implement Source 2013 search path wildcards
+			/*
+			FileFindHandle_t findHandle = NULL;
+			const char *pszFoundShortName = initInfo.m_pFileSystem->FindFirst( szAbsSearchPath, &findHandle );
+			if ( pszFoundShortName )
+			{
+				do 
+				{
+
+					// We only know how to mount VPK's and directories
+					if ( pszFoundShortName[0] != '.' && ( initInfo.m_pFileSystem->FindIsDirectory( findHandle ) || V_stristr( pszFoundShortName, ".vpk" ) ) )
+					{
+						char szAbsName[MAX_PATH];
+						V_ExtractFilePath( szAbsSearchPath, szAbsName, sizeof( szAbsName ) );
+						V_AppendSlash( szAbsName, sizeof(szAbsName) );
+						V_strcat_safe( szAbsName, pszFoundShortName );
+
+						vecFullLocationPaths.CopyAndAddToTail( szAbsName );
+
+						// Check for a common mistake
+						if (
+							!V_stricmp( pszFoundShortName, "materials" )
+							|| !V_stricmp( pszFoundShortName, "maps" )
+							|| !V_stricmp( pszFoundShortName, "resource" )
+							|| !V_stricmp( pszFoundShortName, "scripts" )
+							|| !V_stricmp( pszFoundShortName, "sound" )
+							|| !V_stricmp( pszFoundShortName, "models" ) )
+						{
+
+							char szReadme[MAX_PATH];
+							V_ExtractFilePath( szAbsSearchPath, szReadme, sizeof( szReadme ) );
+							V_AppendSlash( szReadme, sizeof(szReadme) );
+							V_strcat_safe( szReadme, "readme.txt" );
+
+							Error(
+								"Tried to add %s as a search path.\n"
+								"\nThis is probably not what you intended.\n"
+								"\nCheck %s for more info\n",
+								szAbsName, szReadme );
+						}
+
+					}
+					pszFoundShortName = initInfo.m_pFileSystem->FindNext( findHandle );
+				} while ( pszFoundShortName );
+				initInfo.m_pFileSystem->FindClose( findHandle );
+			}
+
+			// Sort alphabetically.  Also note that this will put
+			// all the xxx_000.vpk packs just before the corresponding
+			// xxx_dir.vpk
+			vecFullLocationPaths.Sort( SortStricmp );
+
+			// Now for any _dir.vpk files, remove the _nnn.vpk ones.
+			int idx = vecFullLocationPaths.Count()-1;
+			while ( idx > 0 )
+			{
+				char szTemp[ MAX_PATH ];
+				V_strcpy_safe( szTemp, vecFullLocationPaths[ idx ] );
+				--idx;
+
+				char *szDirVpk = V_stristr( szTemp, "_dir.vpk" );
+				if ( szDirVpk != NULL )
+				{
+					*szDirVpk = '\0';
+					while ( idx >= 0 )
+					{
+						char *pszPath = vecFullLocationPaths[ idx ];
+						if ( V_stristr( pszPath, szTemp ) != pszPath )
+							break;
+						delete pszPath;
+						vecFullLocationPaths.Remove( idx );
+						--idx;
+					}
+				}
+			}
+			*/
+		}
+
+		// Parse path ID list
+		CUtlStringList pathIDList;
+		V_SplitString(pPathID, "+", pathIDList);
+
+		FOR_EACH_VEC(pathIDList, idxPathID)
+			Q_StripPrecedingAndTrailingWhitespace(pathIDList[idxPathID]);
+
+		// Mount them
+		FOR_EACH_VEC(locationList, idxLocation)
+		{
+			FOR_EACH_VEC(pathIDList, idxPathID)
+			{
+				FileSystem_AddLoadedSearchPath(
+					initInfo,
+					pathIDList[idxPathID],
+					&bFirstGamePath,
+					pszBaseDir,
+					locationList[idxLocation],
+					bLowViolence
+				);
+
+				if (bAddCurrentDirPaths)
+				{
+					FileSystem_AddLoadedSearchPath(
+						initInfo,
+						pathIDList[idxPathID],
+						&bFirstGamePath,
+						pszCurrentDir,
+						pszCurrentLocation,
+						bLowViolence
+					);
+				}
+			}
 		}
 	}
 
@@ -773,25 +874,23 @@ FSReturnCode_t FileSystem_LoadSearchPaths( CFSSearchPathsInit &initInfo )
 		// Create a content search path based on the game search path
 		char szContentRoot[MAX_PATH];
 		V_strncpy( szContentRoot, baseDir, sizeof(szContentRoot) );
+
 		char *pRootEnd = V_strrchr( szContentRoot, '\\' );
 		if ( pRootEnd )
-		{
 			*pRootEnd = '\0';
-		}
 
 		V_strncat( szContentRoot, "\\content", sizeof( szContentRoot ) );
 
 		int nLen = initInfo.m_pFileSystem->GetSearchPath( "GAME", false, NULL, 0 );
 		char *pSearchPath = (char*)stackalloc( nLen * sizeof(char) );
 		initInfo.m_pFileSystem->GetSearchPath( "GAME", false, pSearchPath, nLen );
+
 		char *pPath = pSearchPath;
 		while( pPath )
 		{
 			char *pSemiColon = strchr( pPath, ';' );
 			if ( pSemiColon )
-			{
 				*pSemiColon = 0;
-			}
 
 			Q_StripTrailingSlash( pPath );
 			Q_FixSlashes( pPath );

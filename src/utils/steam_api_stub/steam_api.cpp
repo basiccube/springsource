@@ -98,3 +98,13 @@ S_API ISteamClient *S_CALLTYPE SteamClient()
 {
 	return NULL;
 }
+
+S_API void SteamInternal_ContextInit()
+{
+
+}
+
+S_API void SteamInternal_FindOrCreateUserInterface()
+{
+
+}

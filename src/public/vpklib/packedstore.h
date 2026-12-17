@@ -66,7 +66,7 @@ public:
 	struct CFileHeaderFixedData *m_pHeaderData;
 	uint8 *m_pDirFileNamePtr;								// pointer to basename in dir block
 
-	FORCEINLINE operator bool( void ) const
+	FORCEINLINE operator bool() const
 	{
 		return ( m_nFileNumber != -1 );
 	}
@@ -76,6 +76,14 @@ public:
 	CPackedStoreFileHandle( void )
 	{
 		m_nFileNumber = -1;
+		m_nFileOffset = -1;
+		m_nFileSize = -1;
+		m_nCurrentFileOffset = -1;
+		m_pMetaData = nullptr;
+		m_nMetaDataSize = 0;
+		m_pOwner = nullptr;
+		m_pHeaderData = nullptr;
+		m_pDirFileNamePtr = nullptr;
 	}
 
 	int Seek( int nOffset, int nWhence )
@@ -94,7 +102,7 @@ public:
 		return m_nCurrentFileOffset;
 	}
 
-	int Tell( void ) const
+	int Tell() const
 	{
 		return m_nCurrentFileOffset;
 	}
@@ -127,9 +135,11 @@ struct FileHandleTracker_t
 	int m_nCurOfs;
 	CThreadFastMutex m_Mutex;
 
-	FileHandleTracker_t( void )
+	FileHandleTracker_t()
 	{
 		m_nFileNumber = -1;
+		m_hFileHandle = nullptr;
+		m_nCurOfs = 0;
 	}
 };
 
@@ -187,6 +197,7 @@ struct CachedVPKRead_t
 		m_idxLRU = -1;
 		m_hMD5RequestHandle= 0;
 		m_cFailedHashes = 0;
+		V_memset(m_md5Value.bits, 0, sizeof(m_md5Value.bits));
 	}
 	int m_nPackFileNumber;	// identifier
 	int m_nFileFraction;	// identifier
@@ -365,6 +376,7 @@ public:
 	void SetUseDirFile() { m_bUseDirFile = true; }
 
 	int m_PackFileID;
+	char m_pszPathID[MAX_PATH];
 private:
 	char m_pszFileBaseName[MAX_PATH];
 	char m_pszFullPathName[MAX_PATH];

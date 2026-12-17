@@ -225,6 +225,11 @@ INLINE_ON_PS3 bool CThread::Start( unsigned nBytesStack, ThreadPriorityEnum_t nP
 #endif
 }
 
+INLINE_ON_PS3 bool CThread::Start(unsigned nBytesStack)
+{
+	return Start(nBytesStack, PRIORITY_DEFAULT);
+}
+
 //---------------------------------------------------------
 //
 // Return true if the thread has been created and hasn't yet exited
@@ -498,6 +503,18 @@ INLINE_ON_PS3 bool CThread::WaitForCreateComplete( CThreadEvent *pEvent )
 		return false;
 	}
 	return true;
+}
+
+//---------------------------------------------------------
+
+INLINE_ON_PS3 bool CThread::IsThreadRunning()
+{
+#ifdef _PS3
+    // ThreadIsThreadIdRunning() doesn't work on PS3 if the thread is in a zombie state
+    return m_eventTheadExit.Check();
+#else
+    return ThreadIsThreadIdRunning( (ThreadId_t)m_threadId );
+#endif
 }
 
 //---------------------------------------------------------

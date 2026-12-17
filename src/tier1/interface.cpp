@@ -478,7 +478,7 @@ CSysModule *Sys_LoadModule( const char *pModuleName )
 		bShowErrorMsg = true;
 #endif
 
-		if (!hDLL && bShowErrorMsg)
+		if (!hDLL && bShowErrorMsg && !V_stristr(pModuleName, "shader"))
 		{
 #if _WIN32
 			char *lpMsgBuf;

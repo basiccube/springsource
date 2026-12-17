@@ -235,6 +235,17 @@ CLoggingSystem *GetGlobalLoggingSystem();
 #define Log_LegacyHelper_Stack( Channel, Severity, MessageFormat, AppendCallStackLength ) Log_LegacyHelperColor_Stack( Channel, Severity, pLoggingSystem->GetChannelColor( Channel ), MessageFormat, AppendCallStackLength )
 #define Log_LegacyHelper( Channel, Severity, MessageFormat ) Log_LegacyHelperColor( Channel, Severity, pLoggingSystem->GetChannelColor( Channel ), MessageFormat )
 
+//-----------------------------------------------------------------------------
+// Orange Box engine spew functions
+//-----------------------------------------------------------------------------
+void _SpewInfo( OB_Dbg_SpewType_t type, const tchar* pFile, int line )
+{
+}
+
+OB_Dbg_SpewRetval_t _SpewMessage( const tchar* pMsgFormat, ... )
+{
+	return OB_DBG_SPEW_CONTINUE;
+}
 
 void Msg( const tchar* pMsgFormat, ... )
 {
@@ -624,3 +635,22 @@ bool ClearHardwareBreakpoint( HardwareBreakpointHandle_t handle )
 
 #endif // IS_WINDOWS_PC
 
+static AssertFailedNotifyFunc_t	s_AssertFailedNotifyFunc = NULL;
+
+//-----------------------------------------------------------------------------
+// Sets an assert failed notify handler
+//-----------------------------------------------------------------------------
+void SetAssertFailedNotifyFunc( AssertFailedNotifyFunc_t func )
+{
+	s_AssertFailedNotifyFunc = func;
+}
+
+
+//-----------------------------------------------------------------------------
+// Calls the assert failed notify handler if one has been set
+//-----------------------------------------------------------------------------
+void CallAssertFailedNotifyFunc( const char *pchFile, int nLine, const char *pchMessage )
+{
+	if ( s_AssertFailedNotifyFunc )
+		s_AssertFailedNotifyFunc( pchFile, nLine, pchMessage );
+}

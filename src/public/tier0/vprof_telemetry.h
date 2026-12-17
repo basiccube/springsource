@@ -33,6 +33,21 @@
 inline void TelemetryTick() {}
 inline void TelemetrySetLevel( unsigned int Level ) {}
 
+struct TelemetryData
+{
+	HTELEMETRY tmContext[32];
+	float flRDTSCToMilliSeconds;	// Conversion from tmFastTime() (rdtsc) to milliseconds.
+	uint32 FrameCount;				// Count of frames to capture before turning off.
+	char ServerAddress[128];		// Server name to connect to.
+	uint32 ZoneFilterVal;			// tmZoneFiltered default filtered value (in MicroSeconds)
+	int playbacktick;				// GetPlaybackTick() value from demo file (or 0 if not playing a demo).
+	float dotatime;					// CDOTAGamerules::GetDOTATime()
+	uint32 DemoTickStart;			// Start telemetry on demo tick #
+	uint32 DemoTickEnd;				// End telemetry on demo tick #
+	uint32 Level;					// Current Telemetry level (Use TelemetrySetLevel to modify)
+};
+PLATFORM_INTERFACE TelemetryData g_Telemetry;
+
 #define TELEMETRY_REQUIRED( tmRequiredCode ) //a basic wrapper to only enable code if telemetry is present
 #define TELEMETRY_REQUIRED_REPLACE( tmRequiredCode, replacementCode ) replacementCode //in case you need to replace the code with something specific if telemetry isn't present
 

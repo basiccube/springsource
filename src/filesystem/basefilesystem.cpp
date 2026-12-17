@@ -1180,37 +1180,31 @@ void CBaseFileSystem::PrintOpenedFiles( void )
 	m_fwLevel = saveLevel;
 }
 
-void CBaseFileSystem::AddVPKFile( char const *pBasename, SearchPathAdd_t addType )
+void CBaseFileSystem::AddVPKFile( char const *pBasename, const char *pszPathID, SearchPathAdd_t addType )
 {
 #ifdef SUPPORT_VPK
 	char nameBuf[MAX_PATH];
 	Q_MakeAbsolutePath( nameBuf, sizeof( nameBuf ), pBasename );
 	Q_strlower( nameBuf );
 	Q_FixSlashes( nameBuf );
+
 	// see if we already have this vpk file
 	for( int i = 0; i < m_VPKFiles.Count(); i++ )
 	{
-		if ( ! V_strcmp( m_VPKFiles[i]->FullPathName(), nameBuf ) )
-		{
-			return;											// already have this one
-		}
+		if (!V_strcmp(m_VPKFiles[i]->FullPathName(), nameBuf))
+			return; // already have this one
 	}
+
 	CPackedStore *pNew = new CPackedStore( nameBuf, this ); 
 	if ( pNew->IsEmpty() )
-	{
 		delete pNew;
-	}
 	else
 	{
+		Q_snprintf(pNew->m_pszPathID, sizeof(pNew->m_pszPathID), pszPathID);
 		if ( PATH_ADD_TO_TAIL == addType )
-		{
 			m_VPKFiles.AddToTail( pNew );
-		}
 		else
-		{
 			m_VPKFiles.AddToHead( pNew );
-		}
-		
 	}
 #endif
 }
@@ -1222,6 +1216,7 @@ void CBaseFileSystem::RemoveVPKFile( char const *pBasename )
 	Q_MakeAbsolutePath( nameBuf, sizeof( nameBuf ), pBasename );
 	Q_strlower( nameBuf );
 	Q_FixSlashes( nameBuf );
+
 	// see if we already have this vpk file
 	for( int i = 0; i < m_VPKFiles.Count(); i++ )
 	{
@@ -2545,6 +2540,13 @@ void CBaseFileSystem::AddSearchPathInternal( const char *pPath, const char *path
 		return;
 	}
 
+	// So do VPK files
+	if (V_stristr(pPath, ".vpk"))
+	{
+		AddVPKFile(pPath, pathID, addType);
+		return;
+	}
+
 	// Clean up the name
 	char newPath[ MAX_FILEPATH ];
 	if ( pPath[0] == 0 )
@@ -2851,7 +2853,6 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
 #endif
 
 	int currCount = m_SearchPaths.Count();
-
 	AddSearchPathInternal( pPath, pathID, addType, true );
 
 #ifdef SUPPORT_VPK
@@ -3987,8 +3988,23 @@ FileHandle_t CBaseFileSystem::FindFile(
 	{
 		// check vpk file
 #ifdef SUPPORT_VPK
+		bool bForcePlatformShaders = CommandLine()->FindParm("-forceplatformshaders");
 		for( int i = 0 ; i < m_VPKFiles.Count(); i++ )
 		{
+			if (bForcePlatformShaders && V_stristr(pFileName, "shaders") &&
+				m_VPKFiles[i]->m_pszPathID && !V_stristr(m_VPKFiles[i]->m_pszPathID, "PLATFORM"))
+				continue;
+
+			/*
+			if (m_VPKFiles[i]->m_pszPathID && !V_stristr(m_VPKFiles[i]->m_pszPathID, path->GetPathIDString()))
+			{
+				Msg("%s: path %s doesn't match %s\n", pFileName, m_VPKFiles[i]->m_pszPathID, path->GetPathIDString());
+				continue;
+			}
+			if (m_VPKFiles[i]->m_pszPathID)
+				Msg("%s: path %s matches %s\n", pFileName, m_VPKFiles[i]->m_pszPathID, path->GetPathIDString());
+			*/
+
 			CPackedStoreFileHandle fHandle = m_VPKFiles[i]->OpenFile( pFileName );
 			if ( fHandle )
 			{

@@ -93,6 +93,10 @@ ICommandLine *CommandLine()
 	return &g_CmdLine;
 }
 
+ICommandLine *CommandLine_Tier0()
+{
+	return &g_CmdLine;
+}
 
 //-----------------------------------------------------------------------------
 // Purpose: 

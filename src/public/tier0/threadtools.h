@@ -586,6 +586,24 @@ private:
 	};
 }
 
+// for orange box compatibility reasons this is here
+class PLATFORM_CLASS CThreadLocalBase
+{
+public:
+	CThreadLocalBase() { m_pBase = new GenericThreadLocals::CThreadLocalBase(); }
+	~CThreadLocalBase()
+	{
+		if (m_pBase)
+			delete m_pBase;
+	}
+
+	void *Get() const { return m_pBase->Get(); }
+	void Set(void *p) { m_pBase->Set(p); }
+
+private:
+	GenericThreadLocals::CThreadLocalBase *m_pBase;
+};
+
 #ifdef _OSX
 PLATFORM_INTERFACE GenericThreadLocals::CThreadLocalInt<int> g_nThreadID;
 #else // _OSX
@@ -1613,6 +1631,7 @@ public:
 #endif
 	};
 	virtual bool Start( unsigned nBytesStack = 0, ThreadPriorityEnum_t nPriority = PRIORITY_DEFAULT );
+	virtual bool Start( unsigned nBytesStack = 0 );
 
 	// Returns true if thread has been created and hasn't yet exited
 	bool IsAlive();
@@ -1705,6 +1724,8 @@ protected:
 #endif
 
 	virtual ThreadProc_t GetThreadProc();
+	virtual bool IsThreadRunning();
+
 	CThreadMutex m_Lock;
 	CThreadEvent m_ExitEvent;	// Set right before the thread's function exits.
 

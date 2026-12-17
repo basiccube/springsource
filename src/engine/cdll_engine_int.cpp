@@ -2379,41 +2379,16 @@ bool ClientDLL_Load()
 			// when the client version gets revved, there will need to be an else that sets this bool to true
 			// TERROR: g_bClientGameDLLGreaterThanV13 is true, so we get better stringtables
 			g_bClientGameDLLGreaterThanV13 = true;
-			if ( !g_ClientDLL )
-			{
-				if( IsPS3() )
-				{
-					return false;
-				}
-				else
-				{
-					Sys_Error( "Could not get client.dll interface from library client" );
-				}
-			}
+			if (!g_ClientDLL)
+				Sys_Error("Could not get client.dll interface from library client");
 		}
 		else
-		{
-			if( IsPS3() )
-			{
-				return false;
-			}
-			else
-			{
-				Sys_Error( "Could not find factory interface in library client" );
-			}
-		}
+			Sys_Error("Could not find factory interface in library client");
 	}
 	else
 	{	
 		// library failed to load
-		if( IsPS3() )
-		{
-			return false;
-		}
-		else
-		{
-			Sys_Error( "Could not load library client" );
-		}
+		Sys_Error("Could not load library client");
 	}
 
 	// Load the client render targets interface from the client .dll

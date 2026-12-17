@@ -371,12 +371,15 @@ void CShaderSystem::LoadModShaderDLLs( int dxSupportLevel )
 	const char *pModShaderPathID = "GAMEBIN";
 
 	// First load the ones with dx_ prefix.
-	char buf[256];
+	char buf[MAX_PATH];
 
 	int dxStart = 6;
 	for ( int i = dxStart; i <= dxSupportLevel; ++i )
 	{
 		Q_snprintf( buf, sizeof( buf ), "game_shader_dx%d", i );
+		buf[MAX_PATH - 1] = '\0';
+
+		Msg("Loading shader DLL %s\n", buf);
 		LoadShaderDLL( buf, pModShaderPathID, true );
 	}
 
@@ -386,8 +389,10 @@ void CShaderSystem::LoadModShaderDLLs( int dxSupportLevel )
 	while ( pFilename )
 	{
 		Q_snprintf( buf, sizeof( buf ), "%s", pFilename );
-		LoadShaderDLL( buf, pModShaderPathID, true );
+		buf[MAX_PATH - 1] = '\0';
 
+		Msg("Loading shader DLL %s\n", buf);
+		LoadShaderDLL( buf, pModShaderPathID, true );
 		pFilename = g_pFullFileSystem->FindNext( findHandle );
 	}
 }

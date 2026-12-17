@@ -2585,10 +2585,13 @@ bool CShaderManager::LoadAndCreateShaders_Dynamic( ShaderLookup_t &lookup, bool 
 FileHandle_t CShaderManager::OpenFileAndLoadHeader( const char *pFileName, ShaderHeader_t *pHeader )
 {
 	// vivian; First look for the shader in the mod dir, then see if it's in the core engine dir
-	FileHandle_t fp = g_pFullFileSystem->Open(pFileName, "rb", "GAME");
+	bool bForcePlatformShaders = CommandLine()->FindParm("-forceplatformshaders");
+	FileHandle_t fp = g_pFullFileSystem->Open(pFileName, "rb", bForcePlatformShaders ? "PLATFORM" : "GAME");
 	if (fp == FILESYSTEM_INVALID_HANDLE)
 	{
-		fp = g_pFullFileSystem->Open(pFileName, "rb", "PLATFORM");
+		if (!bForcePlatformShaders)
+			fp = g_pFullFileSystem->Open(pFileName, "rb", "PLATFORM");
+
 		if (fp == FILESYSTEM_INVALID_HANDLE)
 			return FILESYSTEM_INVALID_HANDLE;
 	}

@@ -689,7 +689,7 @@ public:
 
 	virtual FSDirtyDiskReportFunc_t		GetDirtyDiskReportFunc() { return m_DirtyDiskReportFunc; }
 
-	virtual void AddVPKFile( char const *pszName, SearchPathAdd_t addType = PATH_ADD_TO_TAIL );
+	virtual void AddVPKFile( char const *pszName, const char *pszPathID = NULL, SearchPathAdd_t addType = PATH_ADD_TO_TAIL );
 	virtual void RemoveVPKFile( char const *pszName );
 	virtual void GetVPKFileNames( CUtlVector<CUtlString> &destVector );
 

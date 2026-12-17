@@ -78,6 +78,36 @@ class Color;
 //	 DebuggerBreak();
 //-----------------------------------------------------------------------------
 
+// Orange Box engine specific spew stuff
+/* Various types of spew messages */
+// I'm sure you're asking yourself why SPEW_ instead of DBG_ ?
+// It's because DBG_ is used all over the place in windows.h
+// For example, DBG_CONTINUE is defined. Feh.
+enum OB_Dbg_SpewType_t
+{
+	OB_DBG_SPEW_MESSAGE = 0,
+	OB_DBG_SPEW_WARNING,
+	OB_DBG_SPEW_ASSERT,
+	OB_DBG_SPEW_ERROR,
+	OB_DBG_SPEW_LOG,
+
+	OB_DBG_SPEW_TYPE_COUNT
+};
+
+enum OB_Dbg_SpewRetval_t
+{
+	OB_DBG_SPEW_DEBUGGER = 0,
+	OB_DBG_SPEW_CONTINUE,
+	OB_DBG_SPEW_ABORT
+};
+
+/* type of externally defined function used to display debug spew */
+typedef OB_Dbg_SpewRetval_t(*OB_Dbg_SpewOutputFunc_t)(OB_Dbg_SpewType_t spewType, const tchar *pMsg);
+
+/* Used to display messages, should never be called directly. */
+PLATFORM_INTERFACE void   _SpewInfo(OB_Dbg_SpewType_t type, const tchar *pFile, int line);
+PLATFORM_INTERFACE OB_Dbg_SpewRetval_t   _SpewMessage(PRINTF_FORMAT_STRING const tchar *pMsg, ...) FMTFUNCTION(1, 2);
+
 PLATFORM_INTERFACE void _ExitOnFatalAssert( const tchar* pFile, int line );
 
 #if defined( DBGFLAG_STRINGS_STRIP )
@@ -92,6 +122,11 @@ PLATFORM_INTERFACE bool SetupWin32ConsoleIO();
 
 // Returns true if they want to break in the debugger.
 PLATFORM_INTERFACE bool DoNewAssertDialog( const tchar *pFile, int line, const tchar *pExpression );
+
+// Provides a callback that is called on asserts regardless of spew levels
+typedef void (*AssertFailedNotifyFunc_t)( const char *pchFile, int nLine, const char *pchMessage );
+PLATFORM_INTERFACE void SetAssertFailedNotifyFunc( AssertFailedNotifyFunc_t func );
+PLATFORM_INTERFACE void CallAssertFailedNotifyFunc( const char *pchFile, int nLine, const char *pchMessage );
 
 #if defined( DBGFLAG_STRINGS_STRIP )
 #define DbgFlagMacro_DoNewAssertDialog( pFile, line, pExpression ) DoNewAssertDialog( "", 0, "" )

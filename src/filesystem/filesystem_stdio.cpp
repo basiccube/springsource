@@ -1028,6 +1028,9 @@ HANDLE CFileSystem_Stdio::FS_FindFirstFile(const char *findname, WIN32_FIND_DATA
 //-----------------------------------------------------------------------------
 bool CFileSystem_Stdio::FS_FindNextFile(HANDLE handle, WIN32_FIND_DATA *dat)
 {
+	if (handle == INVALID_HANDLE_VALUE)  // invalid handle should return false
+		return false;
+
 	return (::FindNextFile(handle, dat) != 0);
 }
 

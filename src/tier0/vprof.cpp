@@ -54,6 +54,8 @@
 // level data structures (toml 01-27-03)
 using namespace std;
 
+TelemetryData g_Telemetry;
+
 #ifdef VPROF_ENABLED
 
 

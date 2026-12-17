@@ -532,6 +532,49 @@ ThreadHandle_t ThreadGetCurrentHandle()
 #endif
 }
 
+// On PS3, this will return true for zombie threads
+bool ThreadIsThreadIdRunning( ThreadId_t uThreadId )
+{
+#ifdef _WIN32
+	bool bRunning = true;
+	HANDLE hThread = ::OpenThread( THREAD_QUERY_INFORMATION , false, uThreadId );
+	if ( hThread )
+	{
+		DWORD dwExitCode;
+		if( !::GetExitCodeThread( hThread, &dwExitCode ) || dwExitCode != STILL_ACTIVE )
+			bRunning = false;
+
+		CloseHandle( hThread );
+	}
+	else
+	{
+		bRunning = false;
+	}
+	return bRunning;
+#elif defined( _PS3 )
+	
+	// will return CELL_OK for zombie threads
+	int priority;
+	return (sys_ppu_thread_get_priority( uThreadId, &priority ) == CELL_OK );
+
+#elif defined(POSIX)
+	pthread_t thread = OS_TO_PTHREAD(uThreadId);
+	if ( thread )
+	{
+		int iResult = pthread_kill( thread, 0 );
+		if ( iResult == 0 )
+			return true;
+	}
+	else
+	{
+		// We really ought not to be passing NULL in to here
+		AssertMsg( false, "ThreadIsThreadIdRunning received a null thread ID" );
+	}
+
+	return false;
+#endif
+}
+
 //-----------------------------------------------------------------------------
 
 int ThreadGetPriority( ThreadHandle_t hThread )
@@ -698,7 +741,12 @@ void ThreadSetDebugName( ThreadHandle_t hThread, const char *pszName )
 #endif
 }
 
-
+#ifdef _WIN32
+int ThreadWaitForObjects( int nEvents, const HANDLE *pHandles, bool bWaitAll, unsigned timeout )
+{
+	return WaitForMultipleObjects( nEvents, pHandles, bWaitAll, timeout );
+}
+#endif
 
 //-----------------------------------------------------------------------------
 // Used to thread LoadLibrary on the 360
