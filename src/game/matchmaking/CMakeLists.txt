@@ -6,6 +6,9 @@ include_directories(
 
 include(cmake/matchmaking_base.cmake)
 
+# Generic
+include(cmake/matchmaking_generic.cmake)
+
 # Portal 2
 if (BUILD_GAME_PORTAL2)
 include(cmake/matchmaking_portal2.cmake)
