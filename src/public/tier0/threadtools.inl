@@ -225,11 +225,6 @@ INLINE_ON_PS3 bool CThread::Start( unsigned nBytesStack, ThreadPriorityEnum_t nP
 #endif
 }
 
-INLINE_ON_PS3 bool CThread::Start(unsigned nBytesStack)
-{
-	return Start(nBytesStack, PRIORITY_DEFAULT);
-}
-
 //---------------------------------------------------------
 //
 // Return true if the thread has been created and hasn't yet exited

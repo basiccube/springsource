@@ -1631,7 +1631,6 @@ public:
 #endif
 	};
 	virtual bool Start( unsigned nBytesStack = 0, ThreadPriorityEnum_t nPriority = PRIORITY_DEFAULT );
-	virtual bool Start( unsigned nBytesStack = 0 );
 
 	// Returns true if thread has been created and hasn't yet exited
 	bool IsAlive();
