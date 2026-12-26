@@ -1065,26 +1065,11 @@ void CInputSystem::UpdateMouseFocus(int x, int y)
 		}
 		if (!focus)
 		{
-			focus = (VPanel *)((VPanel *)g_pSurface->GetEmbeddedPanel())->Client()->IsWithinTraverse(x, y, false);
+			VPanel *embPanel = (VPanel *)g_pSurface->GetEmbeddedPanel();
+			if (embPanel)
+				focus = (VPanel *)embPanel->Client()->IsWithinTraverse(x, y, false);
 		}
 	}
-
-	// mouse focus debugging code
-	/*
-	static VPanel *oldFocus = (VPanel *)0x0001;
-	if (oldFocus != focus)
-	{
-		oldFocus = focus;
-		if (focus)
-		{
-			g_pIVgui->DPrintf2("mouse over: (%s, %s)\n", focus->GetName(), focus->GetClassName());
-		}
-		else
-		{
-			g_pIVgui->DPrintf2("mouse over: (NULL)\n");
-		}
-	}
-	*/
 
 	// check if we are in modal state, 
 	// and if we are make sure this panel is a child of us.

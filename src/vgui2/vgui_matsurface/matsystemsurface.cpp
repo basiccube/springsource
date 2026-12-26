@@ -3617,6 +3617,9 @@ void CMatSystemSurface::InternalSchemeSettingsTraverse(VPANEL panel, bool forceA
 //-----------------------------------------------------------------------------
 void CMatSystemSurface::SolveTraverse(VPANEL panel, bool forceApplySchemeSettings)
 {
+	if (!panel)
+		return;
+
 	{
 		VPROF( "InternalSchemeSettingsTraverse" );
 		InternalSchemeSettingsTraverse(panel, forceApplySchemeSettings);

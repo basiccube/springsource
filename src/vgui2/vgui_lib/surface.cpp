@@ -3037,6 +3037,9 @@ void CWin32Surface::InternalSchemeSettingsTraverse(VPANEL panel, bool forceApply
 //-----------------------------------------------------------------------------
 void CWin32Surface::SolveTraverse(VPANEL panel, bool forceApplySchemeSettings)
 {
+	if (!panel)
+		return;
+
 	// ignore visibility for this
 	InternalSchemeSettingsTraverse(panel,forceApplySchemeSettings); // do apply scheme settings, child to parent
 
