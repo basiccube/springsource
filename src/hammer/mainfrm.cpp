@@ -23,7 +23,6 @@
 #include "MapDoc.h"
 #include "Manifest.h"
 #include "StatusBarIDs.h"
-#include "Splash.h"
 #include "Options.h"
 #include "OptionProperties.h"
 #include "ObjectProperties.h"

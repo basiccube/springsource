@@ -1200,7 +1200,8 @@ void CBaseFileSystem::AddVPKFile( char const *pBasename, const char *pszPathID, 
 		delete pNew;
 	else
 	{
-		Q_snprintf(pNew->m_pszPathID, sizeof(pNew->m_pszPathID), pszPathID);
+		if (pszPathID)
+			Q_snprintf(pNew->m_pszPathID, sizeof(pNew->m_pszPathID), pszPathID);
 		if ( PATH_ADD_TO_TAIL == addType )
 			m_VPKFiles.AddToTail( pNew );
 		else

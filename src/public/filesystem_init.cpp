@@ -1566,12 +1566,19 @@ void FileSystem_AddSearchPath_Platform( IFileSystem *pFileSystem, const char *sz
 	{
 		Q_strncpy( platform, szGameInfoPath, MAX_PATH );
 		Q_StripTrailingSlash( platform );
-#ifdef _PS3
-		Q_strncat( platform, "/platform", MAX_PATH, MAX_PATH );
-#else // _PS3
 		Q_strncat( platform, "/../platform", MAX_PATH, MAX_PATH );
-#endif // !_PS3
+		Q_FixSlashes(platform);
 	}
 
 	pFileSystem->AddSearchPath( platform, "PLATFORM" );
+	if (CommandLine()->CheckParm("-forceaddplatformdir"))
+	{
+		pFileSystem->AddSearchPath("platform", "PLATFORM");
+		pFileSystem->AddSearchPath("../platform", "PLATFORM");
+
+		// Add these as a game path just in case that's needed
+		pFileSystem->AddSearchPath(platform, "GAME");
+		pFileSystem->AddSearchPath("platform", "GAME");
+		pFileSystem->AddSearchPath("../platform", "GAME");
+	}
 }

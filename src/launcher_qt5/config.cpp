@@ -54,7 +54,7 @@ void WriteLauncherConfig()
 	path.replace("\\", "/");
 
 	QFile file(path);
-	if (!file.open(QFile::ReadWrite))
+	if (!file.open(QFile::WriteOnly | QFile::Text))
 	{
 		QString msg;
 		msg.sprintf("Failed to open file for writing:\n%s\n\n%s", file.errorString().toUtf8().data(), path.toUtf8().data());
@@ -63,6 +63,8 @@ void WriteLauncherConfig()
 		return;
 	}
 
-	file.write(str.toUtf8());
+	QByteArray arr = str.toUtf8();
+	file.write(arr);
+
 	file.close();
 }

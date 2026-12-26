@@ -29,4 +29,11 @@ add_subdirectory(bzip2)
 add_subdirectory(jpeglib)
 add_subdirectory(lzma)
 add_subdirectory(steam_api_stub)
-# add_subdirectory(qtwinmigrate)
+
+if (BUILD_HAMMER)
+add_subdirectory(hammer_run_map_launcher)
+endif()
+
+if (NOT QT5_MISSING)
+add_subdirectory(qtwinmigrate)
+endif()

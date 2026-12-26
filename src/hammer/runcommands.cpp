@@ -20,6 +20,8 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include <tier0/memdbgon.h>
 
+#define HAMMER_RUN_MAP_LAUNCHER "hammer_run_map_launcher.exe"
+
 static bool s_bRunsCommands = false;
 
 bool IsRunningCommands() { return s_bRunsCommands; }
@@ -119,7 +121,7 @@ void CCommandExecuter::Launch()
 
 	// Make a master string of all the args.
 	CString fullCommand = szFilename;
-	fullCommand += "hammer_run_map_launcher.exe ";
+	fullCommand += HAMMER_RUN_MAP_LAUNCHER " ";
 
 	if ( m_bWaitForKeypress )
 		fullCommand += "-WaitForKeypress ";
@@ -129,7 +131,10 @@ void CCommandExecuter::Launch()
 		// We encode the commands here into a string without spaces and quotes so hammer_run_map_launcher can pick it up
 		// exactly as we have it here.
 		CString encodedCommand;
-		EncodeCommand( *m_Commands[i], encodedCommand );
+
+		const char *cmd = *m_Commands[i];
+		EncodeCommand(cmd, encodedCommand);
+
 		fullCommand += encodedCommand;
 		fullCommand += " ";
 	}

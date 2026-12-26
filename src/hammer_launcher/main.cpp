@@ -65,7 +65,9 @@ bool CHammerApp::Create()
 	LoggingSystem_RegisterLoggingListener( &s_SimpleWindowsLoggingListener );
 
 	// Save some memory so engine/hammer isn't so painful
-	CommandLine()->AppendParm( "-disallowhwmorph", NULL );
+	CommandLine()->AppendParm("-disallowhwmorph", NULL);
+	CommandLine()->AppendParm("-addcurrentdirpaths", NULL);
+	CommandLine()->AppendParm("-forceaddplatformdir", NULL);
 
 	IAppSystem *pSystem;
 

@@ -562,7 +562,7 @@ bool FindSteamUserDir(const char *szAppDir, const char *szSteamDir, char *szStea
 //-----------------------------------------------------------------------------
 void CGameConfig::ParseGameInfo()
 {
-	KeyValues *pkv = new KeyValues(GAMEINFO_FILENAME);
+	KeyValues *pkv = new KeyValues("GameInfo");
 	if (!pkv->LoadFromFile(g_pFileSystem, GAMEINFO_FILENAME, "GAME"))
 	{
 		pkv->deleteThis();
