@@ -1,6 +1,7 @@
 # Third party libraries
 
 add_subdirectory(dlfcn-win32)
+add_subdirectory(freetype)
 add_subdirectory(zlib)
 add_subdirectory(libbinkdec)
 add_subdirectory(libpng)
