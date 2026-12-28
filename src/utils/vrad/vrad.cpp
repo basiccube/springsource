@@ -61,6 +61,7 @@ bool	    bDumpNormals = false;
 bool		g_bDumpRtEnv = false;
 bool		bRed2Black = true;
 bool		g_bFastAmbient = false;
+bool		g_bAmbientFromLeafCenters = false;
 bool        g_bNoSkyRecurse = false;
 bool        g_bFiniteFalloffModel = false;					// whether to use 1/xxx or not
 
@@ -89,12 +90,16 @@ bool		g_bInterrupt = false;	// Wsed with background lighting in WC. Tells VRAD
 float g_SunAngularExtent=0.0;
 
 float g_flSkySampleScale = 1.0;
+float g_flStaticPropSampleScale = 4.0;
 
 bool g_bLargeDispSampleRadius = false;
 
 bool g_bOnlyStaticProps = false;
 bool g_bShowStaticPropNormals = false;
+bool g_bStaticPropBounce = false;
+float g_flStaticPropBounceBoost = 1.0f;
 
+float		aoscale = 1.0f;
 
 float flGamma = 0.5;
 float		indirect_sun = 1.0;
@@ -117,17 +122,24 @@ qboolean	g_bLowPriority = false;
 qboolean	g_bLogHashData = false;
 bool		g_bNoDetailLighting = false;
 double		g_flStartTime;
-bool		g_bStaticPropLighting = false;
+bool		g_bStaticPropLighting = true;
 bool        g_bStaticPropPolys = false;
 bool        g_bTextureShadows = false;
 bool        g_bDisablePropSelfShadowing = false;
-
+bool		g_bFastStaticProps = false;
+bool		g_bDumpBumpStaticProps = false;
+bool		g_bDisableStaticPropVertexInSolidTest = false;
+qboolean	g_bUnlitDetail = false;
 
 CUtlVector<byte> g_FacesVisibleToLights;
 
 RayTracingEnvironment g_RtEnv;
+RayTracingEnvironment g_RtEnv_LightBlockers; // ray tracing environment consisting solely of light blockers - used in conjunction with bsp to solve indirect lighting for static props (as opposed to using the full RTE).
+RayTracingEnvironment g_RtEnv_RadiosityPatches;
 
 dface_t *g_pFaces=0;
+
+float g_flLeafAmbientSampleReduction = 1.0f;
 
 // this is a list of material names used on static props which shouldn't cast shadows.  a
 // sequential search is used since we allow substring matches. its not time critical, and this
@@ -301,8 +313,6 @@ LightForTexture
 */
 void LightForTexture( const char *name, Vector& result )
 {
-	int		i;
-
 	result[ 0 ] = result[ 1 ] = result[ 2 ] = 0;
 
 	char baseFilename[ MAX_PATH ];
@@ -342,7 +352,7 @@ void LightForTexture( const char *name, Vector& result )
 		}
 	}
 
-	for (i=0 ; i<num_texlights ; i++)
+	for (int i=0 ; i<num_texlights ; i++)
 	{
 		if (!Q_strcasecmp (name, texlights[i].name))
 		{
@@ -365,7 +375,7 @@ MAKE FACES
 WindingFromFace
 =============
 */
-winding_t	*WindingFromFace (dface_t *f, const Vector& origin )
+winding_t *WindingFromFace(dface_t *f, const Vector& origin)
 {
 	int			i;
 	int			se;
@@ -544,6 +554,7 @@ void MakePatchForFace (int fn, winding_t *w)
 	patch->child2 = g_Patches.InvalidIndex();
 	patch->parent = g_Patches.InvalidIndex();
 	patch->needsBumpmap = tx->flags & SURF_BUMPLIGHT ? true : false;
+	patch->staticPropIdx = -1;
 
 	// link and save patch data
 	patch->ndxNext = g_FacePatches.Element( fn );
@@ -735,6 +746,8 @@ void MakePatches (void)
 
 	// make the displacement surface patches
 	StaticDispMgr()->MakePatches();
+	if (g_bStaticPropBounce)
+		StaticPropMgr()->MakePatches();
 }
 
 /*
@@ -751,6 +764,12 @@ SUBDIVIDE
 //-----------------------------------------------------------------------------
 bool PreventSubdivision( CPatch *patch )
 {
+	if (patch->faceNumber < 0)
+	{
+		// static prop patch
+		return true;
+	}
+
 	dface_t *f = g_pFaces + patch->faceNumber;
 	texinfo_t *tx = &texinfo[f->texinfo];
 
@@ -940,6 +959,12 @@ void SubdividePatches (void)
 		CPatch *pCur = &g_Patches.Element( i );
 		pCur->planeDist = pCur->plane->dist;
 
+		if (pCur->faceNumber < 0)
+		{
+			// This and all following patches are "fake" staticprop patches. Set up parent data structure for them.
+			break;
+		}
+
 		pCur->ndxNextParent = faceParents.Element( pCur->faceNumber );
 		faceParents[pCur->faceNumber] = pCur - g_Patches.Base();
 	}
@@ -974,6 +999,12 @@ void SubdividePatches (void)
 	for (i = 0; i < uiPatchCount; i++)
 	{
 		CPatch *pCur = &g_Patches.Element( i );
+		if (pCur->faceNumber < 0)
+		{
+			// Static prop patches don't have an associated face
+			continue;
+		}
+
 		pCur->ndxNext = g_FacePatches.Element( pCur->faceNumber );
 		g_FacePatches[pCur->faceNumber] = pCur - g_Patches.Base();
 
@@ -1559,7 +1590,7 @@ void GatherLight (int threadnum, void *pUserData)
 			Vector normals[NUM_BUMP_VECTS+1];
 
 			// Disps
-			bool bDisp = ( g_pFaces[patch->faceNumber].dispinfo != -1 ); 
+			bool bDisp = (patch->faceNumber >= 0) && (g_pFaces[patch->faceNumber].dispinfo != -1);
 			if ( bDisp )
 			{
 				normals[0] = patch->normal;
@@ -1707,7 +1738,7 @@ void BounceLight (void)
 	{
 		// transfer light from to the leaf patches from other patches via transfers
 		// this moves shooter->emitlight to receiver->addlight
-		unsigned int uiPatchCount = g_Patches.Count();
+		uiPatchCount = g_Patches.Count();
 		RunThreadsOn (uiPatchCount, true, GatherLight);
 		// move newly received light (addlight) to light to be sent out (emitlight)
 		// start at children and pull light up to parents
@@ -1824,6 +1855,9 @@ void RadWorld_Start()
 	// add displacement faces to cluster table
 	AddDispsToClusterTable();
 
+	if (g_bStaticPropBounce)
+		AddStaticPropPatchesToClusterTable();
+
 	// create directlights out of patches and lights
 	CreateDirectLights ();
 
@@ -1936,6 +1970,20 @@ void MakeAllScales (void)
 
 	qprintf ("transfer lists: %5.1f megs\n"
 		, (float)total_transfer * sizeof(transfer_t) / (1024*1024));
+
+	if (g_bStaticPropBounce)
+	{
+		int nTransfers = 0;
+		for (int i = 0; i < g_Patches.Count(); i++)
+		{
+			CPatch *pCur = &g_Patches.Element(i);
+			if (pCur->faceNumber >= 0)
+				continue;
+
+			nTransfers += pCur->numtransfers;
+		}
+		Msg("static prop patch transfers %d\n", nTransfers);
+	}
 }
 
 
@@ -2027,11 +2075,46 @@ bool RadWorld_Go()
 	{
 		// RunThreadsOnIndividual (numfaces, true, BuildFacelights);
 		RunMPIBuildFacelights();
+		if (g_bStaticPropBounce)
+		{
+			RunThreadsOnIndividual(g_Patches.Count(), true, BuildStaticPropPatchlights);
+		}
 	}
 	else 
 #endif
 	{
 		RunThreadsOnIndividual (numfaces, true, BuildFacelights);
+		if (g_bStaticPropBounce)
+		{
+			RunThreadsOnIndividual(g_Patches.Count(), true, BuildStaticPropPatchlights);
+		}
+
+#if 0
+		IScratchPad3D *pPad = ScratchPad3D_Create();
+		pPad->SetAutoFlush(false);
+		float flMax = 0.0f;
+		for (int i = 0; i < g_Patches.Count(); i++)
+		{
+			if (g_Patches[i].child1 != g_Patches.InvalidIndex() || g_Patches[i].child2 != g_Patches.InvalidIndex())
+				continue;
+			Vector vLight = g_Patches[i].directlight;
+			flMax = Max(flMax, vLight.x);
+			flMax = Max(flMax, vLight.y);
+			flMax = Max(flMax, vLight.z);
+		}
+		for (int i = 0; i < g_Patches.Count(); i++)
+		{
+			if (g_Patches[i].child1 != g_Patches.InvalidIndex() || g_Patches[i].child2 != g_Patches.InvalidIndex())
+				continue;
+			Vector vLight = g_Patches[i].directlight * g_Patches[i].reflectivity;
+			vLight /= flMax;
+			vLight.x = SrgbLinearToGamma(vLight.x);
+			vLight.y = SrgbLinearToGamma(vLight.y);
+			vLight.z = SrgbLinearToGamma(vLight.z);
+			pPad->DrawPolygon(CSPVertList(g_Patches[i].winding->p, g_Patches[i].winding->numpoints, CSPColor(vLight)));
+		}
+		pPad->Release();
+#endif
 	}
 
 	// Was the process interrupted?
@@ -2205,6 +2288,20 @@ void VRAD_LoadBSP( char const *pFilename )
 		g_LevelFlags &= ~( LVLFLAGS_BAKED_STATIC_PROP_LIGHTING_HDR | LVLFLAGS_BAKED_STATIC_PROP_LIGHTING_NONHDR );
 	}
 
+	extern int g_numVradStaticPropsLightingStreams;
+	if (g_numVradStaticPropsLightingStreams == 3)
+	{
+		g_LevelFlags |= LVLFLAGS_BAKED_STATIC_PROP_LIGHTING_3;
+		g_LevelFlags |= LVLFLAGS_BAKED_STATIC_PROP_LIGHTING_3_NO_SUN;
+	}
+
+	// Enable level flag that tells us we are packing in the additional lightmap alpha data in the lighting lump
+	// we're now storing slightly modified alpha data for improved CSM/lightmap blending, so update with an extra flag.
+	g_LevelFlags |= LVLFLAGS_LIGHTMAP_ALPHA | LVLFLAGS_LIGHTMAP_ALPHA_3;
+
+	// Lightstyles now interleaved correctly with lightmap alpha data, an old map could use lightstyles iff there was no env_cascade light in the map
+	g_LevelFlags |= LVLFLAGS_LIGHTSTYLES_WITH_CSM;
+
 	// now, we need to set our face ptr depending upon hdr, and if hdr, init it
 	if (g_bHDR)
 	{
@@ -2271,6 +2368,7 @@ void VRAD_LoadBSP( char const *pFilename )
 	printf ( "Setting up ray-trace acceleration structure... ");
 	float start = Plat_FloatTime();
 	g_RtEnv.SetupAccelerationStructure();
+	g_RtEnv_LightBlockers.SetupAccelerationStructure();
 	float end = Plat_FloatTime();
 	printf ( "Done (%.2f seconds)\n", end-start );
 
@@ -2371,15 +2469,18 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 	int i;
 	for( i=1 ; i<argc ; i++ )
 	{
-		if ( !Q_stricmp( argv[i], "-StaticPropLighting" ) )
+		if (!Q_stricmp(argv[i], "-NoStaticPropLighting")) // disable static prop lighting
 		{
-			g_bStaticPropLighting = true;
+			g_bStaticPropLighting = false;
 		}
-		else if ( !Q_stricmp( argv[i], "-StaticPropLighting3" ) )
+		else if (!Q_stricmp(argv[i], "-StaticPropLightingOld")) // static prop lighting before baked direct lighting was fixed (removed), temporary so mappers can avoid re-tweaking lighting for props with fixed lighting
 		{
-			g_bStaticPropLighting = true;
-			extern int g_numVradStaticPropsLightingStreams;
-			g_numVradStaticPropsLightingStreams = 3;
+			extern bool g_bVradStaticPropsLightingOld;
+			g_bVradStaticPropsLightingOld = true;
+		}
+		else if (!Q_stricmp(argv[i], "-StaticPropDumpBump")) // dump bump data
+		{
+			g_bDumpBumpStaticProps = true;
 		}
 		else if ( !stricmp( argv[i], "-StaticPropNormals" ) )
 		{
@@ -2397,6 +2498,10 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 		{
 			g_bDisablePropSelfShadowing = true;
 		}
+		else if (!stricmp(argv[i], "-StaticPropDisableInSolidTest"))
+		{
+			g_bDisableStaticPropVertexInSolidTest = true;
+		}
 		else if ( !Q_stricmp( argv[i], "-textureshadows" ) )
 		{
 			g_bTextureShadows = true;
@@ -2408,6 +2513,10 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 		else if ( !Q_stricmp( argv[i], "-nodetaillight" ) )
 		{
 			g_bNoDetailLighting = true;
+		}
+		else if (!Q_stricmp(argv[i], "-unlitdetail"))
+		{
+			g_bUnlitDetail = true;
 		}
 		else if ( !Q_stricmp( argv[i], "-rederrors" ) )
 		{
@@ -2424,6 +2533,18 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 		else if ( !Q_stricmp( argv[i], "-LargeDispSampleRadius" ) )
 		{
 			g_bLargeDispSampleRadius = true;
+		}
+		else if (!Q_stricmp(argv[i], "-LeafAmbientSampleReduction"))
+		{
+			if (++i < argc && *argv[i])
+			{
+				g_flLeafAmbientSampleReduction = atof(argv[i]);
+			}
+			else
+			{
+				Warning("Error: expected a scale factor after '-LeafAmbientSampleReduction'\n");
+				return 1;
+			}
 		}
 		else if (!Q_stricmp(argv[i],"-bounce"))
 		{
@@ -2487,9 +2608,14 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 		{
 			g_bFastAmbient = true;
 		}
+		else if (!Q_stricmp(argv[i], "-ambientfromleafcenters"))
+		{
+			g_bAmbientFromLeafCenters = true;
+		}
 		else if (!Q_stricmp(argv[i],"-fast"))
 		{
 			do_fast = true;
+			g_bFastStaticProps = true;
 		}
 		else if (!Q_stricmp(argv[i],"-noskyboxrecurse"))
 		{
@@ -2498,6 +2624,7 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 		else if (!Q_stricmp(argv[i],"-final"))
 		{
 			g_flSkySampleScale = 16.0;
+			g_flStaticPropSampleScale = 16.0;
 		}
 		else if (!Q_stricmp( argv[i], "-finitefalloff" ) )
 		{
@@ -2515,6 +2642,18 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 				return 1;
 			}
 		}
+		else if (!Q_stricmp(argv[i], "-staticpropsamplescale"))
+		{
+			if (++i < argc && *argv[i])
+			{
+				g_flStaticPropSampleScale = atof(argv[i]);
+			}
+			else
+			{
+				Warning("Error: expected a scale factor after '-extraskystaticprops'\n");
+				return 1;
+			}
+			}
 		else if (!Q_stricmp(argv[i],"-centersamples"))
 		{
 			do_centersamples = true;
@@ -2688,7 +2827,58 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 				return 1;
 			}
 		}
+		else if (!Q_stricmp(argv[i], "-reflectivityscale"))
+		{
+			if (++i < argc)
+			{
+				reflectivityScale = (float)atof(argv[i]);
+			}
+			else
+			{
+				Warning("Error: expected a value after '-reflectivityscale'\n");
+				return 1;
+			}
+		}
+		else if (!Q_stricmp(argv[i], "-ambient"))
+		{
+			if (i + 3 < argc)
+			{
+				ambient[0] = (float)atof(argv[++i]) * 128;
+				ambient[1] = (float)atof(argv[++i]) * 128;
+				ambient[2] = (float)atof(argv[++i]) * 128;
+			}
+			else
+			{
+				Warning("Error: expected three color values after '-ambient'\n");
+				return 1;
+			}
+		}
+		else if (!Q_stricmp(argv[i], "-StaticPropBounce"))
+		{
+			if (i + 1 < argc)
+			{
+				g_flStaticPropBounceBoost = (float)atof(argv[++i]);
+			}
+			else
+			{
+				Warning("Error: expected bounce scale after '-StaticPropBounce'\n");
+				return 1;
+			}
 
+			g_bStaticPropBounce = true;
+		}
+		else if (!Q_stricmp(argv[i], "-aoscale"))
+		{
+			if (++i < argc)
+			{
+				aoscale = (float)atof(argv[i]);
+			}
+			else
+			{
+				Warning("Error: expected a value after '-aoscale'\n");
+				return 1;
+			}
+		}
 #if ALLOWDEBUGOPTIONS
 		else if (!Q_stricmp(argv[i],"-scale"))
 		{
@@ -2699,20 +2889,6 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 			else
 			{
 				Warning("Error: expected a value after '-scale'\n" );
-				return 1;
-			}
-		}
-		else if (!Q_stricmp(argv[i],"-ambient"))
-		{
-			if ( i+3 < argc )
-			{
- 				ambient[0] = (float)atof (argv[++i]) * 128;
- 				ambient[1] = (float)atof (argv[++i]) * 128;
- 				ambient[2] = (float)atof (argv[++i]) * 128;
-			}
-			else
-			{
-				Warning("Error: expected three color values after '-ambient'\n" );
 				return 1;
 			}
 		}
@@ -2760,6 +2936,10 @@ int ParseCommandLine( int argc, char **argv, bool *onlydetail )
 		else if ( !Q_stricmp( argv[i], "-tempcontent" ) )
 		{
 			// ... Do nothing, just let this pass to the filesystem
+		}
+		else if (!Q_stricmp(argv[i], "-processheap"))
+		{
+			// ... Do nothing, just let this pass to the mem system
 		}
 		// NOTE: the -mpi checks must come last here because they allow the previous argument 
 		// to be -mpi as well. If it game before something else like -game, then if the previous
@@ -2857,10 +3037,11 @@ void PrintUsage( int argc, char **argv )
 		"  -LargeDispSampleRadius: This can be used if there are splotches of bounced\n"
 		"                          light on terrain. The compile will take longer, but\n"
 		"                          it will gather light across a wider area.\n"
-        "  -StaticPropLighting   : generate backed static prop vertex lighting\n"
+        "  -NoStaticPropLighting   : disable baked static prop vertex lighting generation\n"
         "  -StaticPropPolys   : Perform shadow tests of static props at polygon precision\n"
         "  -OnlyStaticProps   : Only perform direct static prop lighting (vrad debug option)\n"
 		"  -StaticPropNormals : when lighting static props, just show their normal vector\n"
+		"  -StaticPropBounce  : Enable static props to bounce light.\n"
 		"  -textureshadows : Allows texture alpha channels to block light - rays intersecting alpha surfaces will sample the texture\n"
 		"  -noskyboxrecurse : Turn off recursion into 3d skybox (skybox shadows on world)\n"
 		"  -nossprops      : Globally disable self-shadowing on static props\n"

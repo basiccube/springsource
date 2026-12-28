@@ -404,6 +404,7 @@ BEGIN_BYTESWAP_DATADESC( StaticPropDictLump_t )
 	DEFINE_ARRAY( m_Name, FIELD_CHARACTER, STATIC_PROP_NAME_LENGTH ),
 END_BYTESWAP_DATADESC()
 
+// version 11
 BEGIN_BYTESWAP_DATADESC( StaticPropLump_t )
 DEFINE_FIELD( m_Origin, FIELD_VECTOR ),
 DEFINE_FIELD( m_Angles, FIELD_VECTOR ),	// QAngle
@@ -423,6 +424,7 @@ DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_DiffuseModulation, FIELD_COLOR32 ),
 DEFINE_FIELD( m_bDisableX360, FIELD_BOOLEAN ),
+DEFINE_FIELD( m_FlagsEx, FIELD_INTEGER ),
 END_BYTESWAP_DATADESC()
 
 BEGIN_BYTESWAP_DATADESC( StaticPropLumpV4_t )
@@ -507,6 +509,50 @@ DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
 DEFINE_FIELD( m_DiffuseModulation, FIELD_COLOR32 ),
+END_BYTESWAP_DATADESC()
+
+BEGIN_BYTESWAP_DATADESC( StaticPropLumpV9_t )
+DEFINE_FIELD( m_Origin, FIELD_VECTOR ),
+DEFINE_FIELD( m_Angles, FIELD_VECTOR ),	// QAngle
+DEFINE_FIELD( m_PropType, FIELD_SHORT ),
+DEFINE_FIELD( m_FirstLeaf, FIELD_SHORT ),
+DEFINE_FIELD( m_LeafCount, FIELD_SHORT ),
+DEFINE_FIELD( m_Solid, FIELD_CHARACTER ),
+DEFINE_FIELD( m_Flags, FIELD_CHARACTER ),
+DEFINE_FIELD( m_Skin, FIELD_INTEGER ),
+DEFINE_FIELD( m_FadeMinDist, FIELD_FLOAT ),
+DEFINE_FIELD( m_FadeMaxDist, FIELD_FLOAT ),
+DEFINE_FIELD( m_LightingOrigin, FIELD_VECTOR ),
+DEFINE_FIELD( m_flForcedFadeScale, FIELD_FLOAT ),
+DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_DiffuseModulation, FIELD_COLOR32 ),
+DEFINE_FIELD( m_bDisableX360, FIELD_BOOLEAN ),
+END_BYTESWAP_DATADESC()
+
+// version 10
+BEGIN_BYTESWAP_DATADESC( StaticPropLumpV10_t )
+DEFINE_FIELD( m_Origin, FIELD_VECTOR ),
+DEFINE_FIELD( m_Angles, FIELD_VECTOR ),	// QAngle
+DEFINE_FIELD( m_PropType, FIELD_SHORT ),
+DEFINE_FIELD( m_FirstLeaf, FIELD_SHORT ),
+DEFINE_FIELD( m_LeafCount, FIELD_SHORT ),
+DEFINE_FIELD( m_Solid, FIELD_CHARACTER ),
+DEFINE_FIELD( m_Flags, FIELD_CHARACTER ),
+DEFINE_FIELD( m_Skin, FIELD_INTEGER ),
+DEFINE_FIELD( m_FadeMinDist, FIELD_FLOAT ),
+DEFINE_FIELD( m_FadeMaxDist, FIELD_FLOAT ),
+DEFINE_FIELD( m_LightingOrigin, FIELD_VECTOR ),
+DEFINE_FIELD( m_flForcedFadeScale, FIELD_FLOAT ),
+DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinCPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_nMinGPULevel, FIELD_CHARACTER ),
+DEFINE_FIELD( m_DiffuseModulation, FIELD_COLOR32 ),
+DEFINE_FIELD( m_bDisableX360, FIELD_BOOLEAN ),
+DEFINE_FIELD( m_FlagsEx, FIELD_INTEGER ),
 END_BYTESWAP_DATADESC()
 
 BEGIN_BYTESWAP_DATADESC( StaticPropLeafLump_t )
@@ -869,7 +915,7 @@ template< class T > static void AddLump( int lumpnum, CUtlVector<T> &data, int v
 BSPHeader_t		*g_pBSPHeader;
 FileHandle_t	g_hBSPFile;
 
-struct 
+struct Lumps_t
 {
 	void	*pLumps[HEADER_LUMPS];
 	int		size[HEADER_LUMPS];
@@ -1247,9 +1293,33 @@ void CGameLump::SwapGameLump( GameLumpId_t id, int version, byte *dest, byte *sr
 				dest += sizeof( StaticPropLumpV8_t );
 			}
 		}
+		else if ( version == 9 )
+		{
+			StaticPropLumpV9_t lump;
+			for ( int i = 0; i < count; ++i )
+			{
+				Q_memcpy( &lump, src, sizeof(StaticPropLumpV9_t) );
+				g_Swap.SwapFieldsToTargetEndian( &lump, &lump );
+				Q_memcpy( dest, &lump, sizeof(StaticPropLumpV9_t) );
+				src += sizeof( StaticPropLumpV9_t );
+				dest += sizeof( StaticPropLumpV9_t );
+			}
+		}
+		else if ( version == 10 )
+		{
+			StaticPropLumpV10_t lump;
+			for ( int i = 0; i < count; ++i )
+			{
+				Q_memcpy( &lump, src, sizeof( StaticPropLumpV10_t ) );
+				g_Swap.SwapFieldsToTargetEndian( &lump, &lump );
+				Q_memcpy( dest, &lump, sizeof( StaticPropLumpV10_t ) );
+				src += sizeof( StaticPropLumpV10_t );
+				dest += sizeof( StaticPropLumpV10_t );
+			}
+		}
 		else
 		{
-			if ( version != 9 )
+			if ( version != 11 )
 			{
 				Error( "Unknown Static Prop Lump version %d didn't get swapped!\n", version );
 			}
@@ -1379,15 +1449,15 @@ void CGameLump::ParseGameLump( BSPHeader_t* pHeader )
 				g_Swap.SwapFieldsToTargetEndian( &pGameLump[i] );
 			}
 
-			int length = pGameLump[i].filelen;
-			GameLumpHandle_t lump = g_GameLumps.CreateGameLump( pGameLump[i].id, length, pGameLump[i].flags, pGameLump[i].version );
+			int nLumpLength = pGameLump[i].filelen;
+			GameLumpHandle_t lump = g_GameLumps.CreateGameLump( pGameLump[i].id, nLumpLength, pGameLump[i].flags, pGameLump[i].version );
 			if ( g_bSwapOnLoad )
 			{
-				SwapGameLump( pGameLump[i].id, pGameLump[i].version, (byte*)g_GameLumps.GetGameLump(lump), (byte *)pHeader + pGameLump[i].fileofs, length );
+				SwapGameLump( pGameLump[i].id, pGameLump[i].version, (byte*)g_GameLumps.GetGameLump(lump), (byte *)pHeader + pGameLump[i].fileofs, nLumpLength );
 			}
 			else
 			{
-				memcpy( g_GameLumps.GetGameLump(lump), (byte *)pHeader + pGameLump[i].fileofs, length );
+				memcpy( g_GameLumps.GetGameLump(lump), (byte *)pHeader + pGameLump[i].fileofs, nLumpLength );
 			}
 		}
 	}
@@ -2552,6 +2622,20 @@ void OpenBSPFile( const char *filename )
 	ValidateHeader( filename, g_pBSPHeader );
 
 	g_MapRevision = g_pBSPHeader->mapRevision;
+
+	g_LevelFlags = 0;
+	if ( HasLump( LUMP_MAP_FLAGS ) )
+	{
+		dflagslump_t flagsLump;
+
+		memcpy( &flagsLump, (dflagslump_t *)((byte *)g_pBSPHeader + g_pBSPHeader->lumps[LUMP_MAP_FLAGS].fileofs ), sizeof( flagsLump ) );
+		if ( g_bSwapOnLoad )
+		{
+			g_Swap.SwapFieldsToTargetEndian( &flagsLump );
+		}
+
+		g_LevelFlags = flagsLump.m_LevelFlags;
+	}
 }
 
 //-----------------------------------------------------------------------------
@@ -2633,6 +2717,11 @@ void LoadBSPFile( const char *filename )
 
 	CopyLump( FIELD_CHARACTER, LUMP_TEXDATA_STRING_DATA, g_TexDataStringData );
 	CopyLump( FIELD_INTEGER, LUMP_TEXDATA_STRING_TABLE, g_TexDataStringTable );
+
+	// It's assumed by other code that the data lump is filled with C strings. We need to make sure that 
+	// the buffer as a whole ends with a '\0'.
+	if ( g_TexDataStringData.Count() > 0 && g_TexDataStringData.Tail() != 0 )
+		Error( "Cannot load corrupted bsp file %s", filename );
 
 	g_nOverlayCount = CopyLump( LUMP_OVERLAYS, g_Overlays );
 	g_nWaterOverlayCount = CopyLump( LUMP_WATEROVERLAYS, g_WaterOverlays );
@@ -3191,14 +3280,14 @@ int ArrayUsage( char *szItem, int items, int maxitems, int itemsize )
 
     Msg("%-17.17s %8i/%-8i %8i/%-8i (%4.1f%%) ", 
 		   szItem, items, maxitems, items * itemsize, maxitems * itemsize, percentage );
-	if ( percentage > 80.0 )
-		Msg( "VERY FULL!\n" );
-	else if ( percentage > 95.0 )
-		Msg( "SIZE DANGER!\n" );
-	else if ( percentage > 99.9 )
-		Msg( "SIZE OVERFLOW!!!\n" );
+	if (percentage > 99.9)
+		Msg("SIZE OVERFLOW!!!\n");
+	else if (percentage > 95.0)
+		Msg("SIZE DANGER!\n");
+	else if (percentage > 80.0)
+		Msg("VERY FULL!\n");
 	else
-		Msg( "\n" );
+		Msg("\n");
 	return items * itemsize;
 }
 
@@ -3207,14 +3296,14 @@ int GlobUsage( char *szItem, int itemstorage, int maxstorage )
 	float	percentage = maxstorage ? itemstorage * 100.0 / maxstorage : 0.0;
     Msg("%-17.17s     [variable]    %8i/%-8i (%4.1f%%) ", 
 		   szItem, itemstorage, maxstorage, percentage );
-	if ( percentage > 80.0 )
-		Msg( "VERY FULL!\n" );
-	else if ( percentage > 95.0 )
-		Msg( "SIZE DANGER!\n" );
-	else if ( percentage > 99.9 )
-		Msg( "SIZE OVERFLOW!!!\n" );
+	if (percentage > 99.9)
+		Msg("SIZE OVERFLOW!!!\n");
+	else if (percentage > 95.0)
+		Msg("SIZE DANGER!\n");
+	else if (percentage > 80.0)
+		Msg("VERY FULL!\n");
 	else
-		Msg( "\n" );
+		Msg("\n");
 	return itemstorage;
 }
 
@@ -4615,8 +4704,8 @@ int SwapLumpToDisk( int fieldType, int lumpnum )
 
 	DevMsg( "Swapping %s\n", GetLumpName( lumpnum ) );
 
-	int maxExpand = 2 * g_pBSPHeader->lumps[lumpnum].filelen;
 	// lump swap may expand, allocate enough expansion room
+	int maxExpand = 2 * g_pBSPHeader->lumps[lumpnum].filelen;
 	void *pBuffer = malloc( maxExpand );
 
 	// CopyLumpInternal will handle the swap on load case
@@ -4675,7 +4764,7 @@ int SwapLumpToDisk( int lumpnum )
 	DevMsg( "Swapping %s\n", GetLumpName( lumpnum ) );
 
 	// lump swap may expand, allocate enough room
-	void *pBuffer = malloc( 2*g_pBSPHeader->lumps[lumpnum].filelen );
+	void *pBuffer = malloc(2 * g_pBSPHeader->lumps[lumpnum].filelen);
 
 	// CopyLumpInternal will handle the swap on load case
 	int count = CopyLumpInternal<T>( lumpnum, (T*)pBuffer, g_pBSPHeader->lumps[lumpnum].version );
@@ -5016,9 +5105,19 @@ void BuildStaticPropNameTable()
 					propType = ((StaticPropLumpV8_t *)pGameLumpData)->m_PropType;
 					pGameLumpData += sizeof( StaticPropLumpV8_t );
 				}
+				else if ( nVersion == 9 )
+				{
+					propType = ((StaticPropLumpV9_t *)pGameLumpData)->m_PropType;
+					pGameLumpData += sizeof( StaticPropLumpV9_t );
+				}
+				else if ( nVersion == 10 )
+				{
+					propType = ((StaticPropLumpV10_t *)pGameLumpData)->m_PropType;
+					pGameLumpData += sizeof( StaticPropLumpV10_t );
+				}
 				else
 				{
-					if ( nVersion != 9 )
+					if ( nVersion != 11 )
 					{
 						Error( "BuildStaticPropNameTable: Unknown Static Prop Lump version %d!\n", nVersion );
 					}
@@ -5032,6 +5131,57 @@ void BuildStaticPropNameTable()
 	}
 
 	g_GameLumps.DestroyAllGameLumps();
+}
+
+int ComputeLightmapSize( dface_t *pFace, texinfo_t *pTexInfos )
+{
+	if ( pFace->lightofs == -1 )
+	{
+		// no lighting data on this face
+		return 0;
+	}
+
+	bool bNeedsBumpmap = false;
+	if ( pTexInfos[pFace->texinfo].flags & SURF_BUMPLIGHT )
+	{
+		bNeedsBumpmap = true;
+	}
+
+	// determine how many lightstyles this face has
+	int nLightstyles;
+	for ( nLightstyles = 0; nLightstyles < MAXLIGHTMAPS; nLightstyles++ )
+	{
+		if ( pFace->styles[nLightstyles] == 255 )
+			break;
+	}
+
+	int nLuxels = ( pFace->m_LightmapTextureSizeInLuxels[0] + 1 ) * ( pFace->m_LightmapTextureSizeInLuxels[1] + 1 );
+	if ( bNeedsBumpmap )
+	{
+		return nLuxels * 4 * nLightstyles * ( NUM_BUMP_VECTS + 1 );
+	}
+
+	return nLuxels * 4 * nLightstyles;
+}
+
+int ComputeLightmapPrefixSize( dface_t *pFace )
+{
+	if ( pFace->lightofs == -1 )
+	{
+		// no lighting data on this face
+		return 0;
+	}
+
+	// determine how many lightstyles this face has
+	int nLightstyles;
+	for ( nLightstyles = 0; nLightstyles < MAXLIGHTMAPS; nLightstyles++ )
+	{
+		if ( pFace->styles[nLightstyles] == 255 )
+			break;
+	}
+
+	int nHdrBytes = nLightstyles * sizeof( ColorRGBExp32 );
+	return nHdrBytes;
 }
 
 int AlignBuffer( CUtlBuffer &buffer, int alignment )

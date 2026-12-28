@@ -244,6 +244,7 @@ struct CPatch
 //	struct		patch_s		*nextparent;		    // next in face
 //	struct		patch_s		*nextclusterchild;		// next terminal child in cluster
 
+	int			staticPropIdx;				// Static prop this patch is from.
 	int			numtransfers;
 	transfer_t	*transfers;
 
@@ -283,14 +284,17 @@ extern bool			bRed2Black;
 extern bool         g_bNoSkyRecurse;
 extern bool			bDumpNormals;
 extern bool			g_bFastAmbient;
+extern bool			g_bAmbientFromLeafCenters;
 extern float		maxchop;
 extern FileHandle_t	pFileSamples[4][4];
 extern qboolean		g_bLowPriority;
 extern qboolean		do_fast;
 extern bool			g_bInterrupt;		// Was used with background lighting in WC. Tells VRAD to stop lighting.
 extern IIncremental *g_pIncremental;	// null if not doing incremental lighting
+extern float		aoscale;
 
 extern float g_flSkySampleScale;								// extra sampling factor for indirect light
+extern float g_flStaticPropSampleScale;							// extra sampling factor for indirect light (for static props)
 
 extern bool g_bLargeDispSampleRadius;
 extern bool g_bStaticPropPolys;
@@ -298,6 +302,12 @@ extern bool g_bTextureShadows;
 extern bool g_bShowStaticPropNormals;
 extern bool g_bDisablePropSelfShadowing;
 extern bool g_bFiniteFalloffModel;							// whether to use 1/xxx or not
+extern bool g_bFastStaticProps;
+extern bool	g_bDumpBumpStaticProps;
+extern bool	g_bDisableStaticPropVertexInSolidTest;
+extern bool g_bStaticPropBounce;
+extern float g_flStaticPropBounceBoost;
+extern qboolean g_bUnlitDetail;
 
 
 extern CUtlVector<char const *> g_NonShadowCastingMaterialStrings;
@@ -313,7 +323,11 @@ extern void GetShadowTextureMapping( int shadowTextureIndex, int *pWidth, int *p
 #define TRACE_ID_SKY           0x01000000  // sky face ray blocker
 #define TRACE_ID_OPAQUE        0x02000000  // everyday light blocking face
 #define TRACE_ID_STATICPROP    0x04000000  // static prop - lower bits are prop ID
+#define TRACE_ID_PATCH		   0x08000000  // patch - lower bits are patch ID
+
 extern RayTracingEnvironment g_RtEnv;
+extern RayTracingEnvironment g_RtEnv_LightBlockers;
+extern RayTracingEnvironment g_RtEnv_RadiosityPatches;	// Contains patches for final gather of indirect light for static prop lighting.
 
 void MakeShadowSplits (void);
 
@@ -322,6 +336,7 @@ void MakeShadowSplits (void);
 void BuildVisMatrix (void);
 void BuildClusterTable( void );
 void AddDispsToClusterTable( void );
+void AddStaticPropPatchesToClusterTable();
 void FreeVisMatrix (void);
 // qboolean CheckVisBit (unsigned int p1, unsigned int p2);
 void TouchVMFFile (void);
@@ -344,6 +359,7 @@ extern	directlight_t	*freelights;
 // things), we need to always access (r/w) face data though this pointer
 extern dface_t *g_pFaces;
 
+extern float g_flLeafAmbientSampleReduction;
 
 extern bool g_bMPIProps;
 
@@ -372,6 +388,7 @@ qboolean IsIncremental(char *filename);
 int SaveIncremental(char *filename);
 int PartialHead (void);
 void BuildFacelights (int facenum, int threadnum);
+void BuildStaticPropPatchlights(int iThread, int nPatch);
 void PrecompLightmapOffsets();
 void FinalLightFace (int threadnum, int facenum);
 void PvsForOrigin (Vector& org, byte *pvs);
@@ -393,6 +410,9 @@ inline byte PVSCheck( const byte *pvs, int iCluster )
 
 // outputs 1 in fractionVisible if no occlusion, 0 if full occlusion, and in-between values
 void TestLine( FourVectors const& start, FourVectors const& stop, fltx4 *pFractionVisible, int static_prop_index_to_ignore=-1);
+
+void TestLine_IgnoreSky(FourVectors const &start, FourVectors const &stop, fltx4 *pFractionVisible, int static_prop_index_to_ignore = -1);
+void TestLine_LightBlockers(const FourVectors &start, const FourVectors &stop, fltx4 *pFractionVisible);
 
 // returns 1 if the ray sees the sky, 0 if it doesn't, and in-between values for partial coverage
 void TestLine_DoesHitSky( FourVectors const& start, FourVectors const& stop,
@@ -424,7 +444,7 @@ bool RadWorld_Go();
 
 dleaf_t		*PointInLeaf (Vector const& point);
 int			ClusterFromPoint( Vector const& point );
-winding_t	*WindingFromFace (dface_t *f, const Vector& origin );
+winding_t	*WindingFromFace(dface_t *f, const Vector& origin);
 
 void WriteWinding (FileHandle_t out, winding_t *w, Vector& color );
 void WriteNormal( FileHandle_t out, Vector const &nPos, Vector const &nDir, 
@@ -454,13 +474,14 @@ float TraceLeafBrushes( int leafIndex, const Vector &start, const Vector &end, C
 struct SSE_sampleLightOutput_t
 {
 	fltx4 m_flDot[NUM_BUMP_VECTS+1];
+	fltx4 m_flSunAmount[NUM_BUMP_VECTS + 1];
 	fltx4 m_flFalloff;
-	fltx4 m_flSunAmount;
 };
 
 #define GATHERLFLAGS_FORCE_FAST     1	/* Use 4x fewer rays when sampling area lights */
 #define GATHERLFLAGS_IGNORE_NORMALS 2	/* Ignore surface normals in lighting calculations */
 #define GATHERLFLAGS_NO_OCCLUSION   4	/* Ignore occlusion for local lights (but not sun, sky or bounce lighting) */
+#define GATHERLFLAGS_STATICPROP		8	/* Paths for static props */
 
 // SSE Gather light stuff
 void GatherSampleLightSSE( SSE_sampleLightOutput_t &out, directlight_t *dl, int facenum, 
@@ -483,6 +504,10 @@ void GatherSampleLightSSE( SSE_sampleLightOutput_t &out, directlight_t *dl, int 
 //						  int nLFlags = 0,					// GATHERLFLAGS_xxx
 //						  int static_prop_to_skip=-1,
 //						  float flEpsilon = 0.0 );
+
+void ComputeDirectLightingAtPoint(Vector &position, Vector *normals, Vector *outColors,
+								  float *outSunAmount, int numNormals, bool bSkipSkyLight,
+								  int iThread, int static_prop_id_to_skip = -1, int nLFlags = 0);
 
 //-----------------------------------------------------------------------------
 // VRad Displacements
@@ -527,6 +552,8 @@ public:
 
 	// utility
 	virtual	void GetDispSurfNormal( int ndxFace, Vector &pt, Vector &ptNormal, bool bInside ) = 0;
+	virtual void GetDispSurfPointAndNormalFromUV( int ndxFace, Vector &pt, Vector &ptNormal,
+												  Vector2D &uv, bool bInside ) = 0;
 	virtual void GetDispSurf( int ndxFace, CVRADDispColl **ppDispTree ) = 0;
 
 	// bsp tree functions
@@ -590,9 +617,9 @@ extern int patchSamplesAdded;
 
 void ComputeDetailPropLighting( int iThread );
 void ComputeIndirectLightingAtPoint( Vector &position, Vector &normal, Vector &outColor, 
-									 int iThread, bool force_fast = false, bool bIgnoreNormals = false );
+									 int iThread, bool force_fast = false, bool bIgnoreNormals = false, int nStaticPropToSkip = -1 );
 void ComputeIndirectLightingAtPoint( Vector &position, Vector *normals, Vector *outColors, int numNormals, 
-									int iThread, bool force_fast = false, bool bIgnoreNormals = false );
+									 int iThread, bool force_fast = false, bool bIgnoreNormals = false, int nStaticPropToSkip = -1 );
 
 //-----------------------------------------------------------------------------
 // VRad static props
@@ -613,6 +640,7 @@ public:
 	virtual void Shutdown() = 0;
 	virtual void ComputeLighting( int iThread ) = 0;
 	virtual void AddPolysForRayTrace() = 0;
+	virtual void MakePatches() = 0;
 };
 
 //extern PropTested_t s_PropTested[MAX_TOOL_THREADS+1];

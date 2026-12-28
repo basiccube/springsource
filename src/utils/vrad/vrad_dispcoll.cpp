@@ -101,7 +101,8 @@ void CVRADDispColl::CalcSampleRadius2AndBox( dface_t *pFace )
 	m_flSampleHeight = flHeight;
 
 	// Calculate the sample radius squared.
-	float flSampleRadius = sqrt( ( ( flWidth * flWidth ) + ( flHeight * flHeight ) ) ) * 2.2f;//RADIALDIST2; 
+	// AV - Removing the 2.2 scalar since 1.0 works better with CS:GO
+	float flSampleRadius = sqrt( ( ( flWidth * flWidth ) + ( flHeight * flHeight ) ) ); // * 2.2f;
 	if ( flSampleRadius > g_flMaxDispSampleSize )
 	{
 		flSampleRadius = g_flMaxDispSampleSize;
@@ -110,7 +111,10 @@ void CVRADDispColl::CalcSampleRadius2AndBox( dface_t *pFace )
 
 	// Calculate the patch radius - the max sample edge length * the number of luxels per edge "chop."
 	float flSampleSize = max( m_flSampleWidth, m_flSampleHeight );
-	float flPatchSampleRadius = flSampleSize * dispchop * 2.2f;
+
+	// AV - Removing the 2.2 scalar since 1.0 works better with CS:GO.
+	// TS - It fixes lighting artefacts in maps with many small displacements.
+	float flPatchSampleRadius = flSampleSize * dispchop * ( g_bLargeDispSampleRadius ? 2.2f : 1.0f );
 	if ( flPatchSampleRadius > g_MaxDispPatchRadius )
 	{
 		flPatchSampleRadius = g_MaxDispPatchRadius;
@@ -817,6 +821,7 @@ bool CVRADDispColl::InitParentPatch( int iPatch, Vector *pPoints, float &flArea 
 	pPatch->parent = g_Patches.InvalidIndex();
 	pPatch->ndxNextClusterChild = g_Patches.InvalidIndex();
 	pPatch->ndxNextParent = g_Patches.InvalidIndex();
+	pPatch->staticPropIdx = -1;
 
 	Vector vecEdges[2];
 	vecEdges[0] = pPoints[1] - pPoints[0];
@@ -910,6 +915,7 @@ bool CVRADDispColl::InitPatch( int iPatch, int iParentPatch, int iChild, Vector 
 
 	// Clear the patch data.
 	memset( pPatch, 0, sizeof( CPatch ) );
+	pPatch->staticPropIdx = -1;
 
 	// Setup the parent if we are not the parent.
 	CPatch *pParentPatch = NULL;

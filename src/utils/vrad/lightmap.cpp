@@ -34,6 +34,95 @@ enum
 #define SMOOTHING_GROUP_HARD_EDGE	0xff000000
 
 //==========================================================================//
+// Ambient occlusion
+//==========================================================================//
+bool g_bNoSoften = false;
+bool g_bNoAO = false;
+
+float CalculateAmbientOcclusion( Vector *pPosition, Vector *pNormal )
+{
+	// Just call through to the simd version of this function
+	FourVectors position4;
+	position4.DuplicateVector( *pPosition );
+
+	FourVectors normal4;
+	position4.DuplicateVector( *pNormal );
+
+	fltx4 ao = CalculateAmbientOcclusion4( position4, normal4, -1 );
+
+	return SubFloat( ao, 0 );
+}
+
+fltx4 CalculateAmbientOcclusion4( const FourVectors &position4, const FourVectors &normal4, int static_prop_index_to_ignore )
+{
+	if ( g_bNoAO )
+	{
+		return Four_Ones;
+	}
+
+	DirectionalSampler_t sampler;
+	int nSamples = 32;
+	if ( do_fast )
+	{
+		nSamples /= 2;
+	}
+
+	fltx4 totalVisible = Four_Zeros;
+	fltx4 totalPossibleVisible = Four_Zeros;
+	for ( int i = 0; i < nSamples; i++ )
+	{
+		FourVectors rayStart = position4;
+		rayStart += normal4;
+
+		// Ray direction on the sphere
+		FourVectors rayDirection;
+		rayDirection.DuplicateVector( sampler.NextValue() );
+
+		// Mirror ray along normal so all rays are on the hemisphere defined by the normal
+		fltx4 rayDotN = rayDirection * normal4; // dot product
+		fltx4 absRayDotN = AbsSIMD( rayDotN );
+		rayDirection = rayDirection - Mul( normal4, rayDotN ) + Mul( normal4, absRayDotN );
+
+		// Set length of ray
+		FourVectors rayEnd = rayDirection;
+		rayEnd *= (36.0f * aoscale);
+		rayEnd += rayStart;
+
+		// Raytrace for visibility function
+		fltx4 fractionVisible = Four_Ones;
+		TestLine_IgnoreSky( rayStart, rayEnd, &fractionVisible, static_prop_index_to_ignore );
+		totalVisible = AddSIMD( totalVisible, MulSIMD( fractionVisible, absRayDotN ) );
+		totalPossibleVisible = AddSIMD( totalPossibleVisible, absRayDotN );
+	}
+
+	fltx4 ao = DivSIMD( totalVisible, totalPossibleVisible );
+	ao = MulSIMD( ao, ao ); // Square ao term - This is an artistic choice by the CS:GO team
+	return ao;
+}
+
+//==========================================================================//
+// Give surfaces a softer look instead of the harsher linear N.L look
+//==========================================================================//
+float SoftenCosineTerm( float flDot )
+{
+	if ( g_bNoSoften )
+		return flDot;
+
+	flDot = MAX( flDot, 0.0f );
+	return ( flDot + ( flDot * flDot ) ) * 0.5f; // This is cheaper than an exponent in shader code
+}
+
+fltx4 SoftenCosineTerm( fltx4 dots )
+{
+	if ( g_bNoSoften )
+		return dots;
+
+	dots = MaxSIMD( dots, Four_Zeros );
+	fltx4 dotsSquared = MulSIMD( dots, dots );
+	return MulSIMD( AddSIMD( dots, dotsSquared ), Four_PointFives );
+}
+
+//==========================================================================//
 // CNormalList.
 //==========================================================================//
 
@@ -663,8 +752,10 @@ bool BuildFacesamples( lightinfo_t *pLightInfo, facelight_t *pFaceLight )
 															  pTex->lightmapVecsLuxelsPerWorldUnits[1] ) ) );
 
 	// allocate a large number of samples for creation -- get copied later!
-	char sampleData[sizeof(sample_t)*SINGLE_BRUSH_MAP*2];
-	sample_t *samples = (sample_t*)sampleData; // use a char array to speed up the debug version.
+	CUtlVector<sample_t> sampleData;
+	sampleData.SetCount(SINGLE_BRUSH_MAP * 2);
+
+	sample_t *samples = sampleData.Base();
 	sample_t *pSamples = samples;
 
 	// lightmap space winding
@@ -1764,6 +1855,9 @@ void GatherSampleSkyLightSSE( SSE_sampleLightOutput_t &out, directlight_t *dl, i
 		dot = NegSIMD( pNormals[0] * dl->light.normal );
 
 	dot = MaxSIMD( dot, Four_Zeros );
+
+	dot = SoftenCosineTerm(dot);
+
 	int zeroMask = TestSignSIMD ( CmpEqSIMD( dot, Four_Zeros ) );
 	if (zeroMask == 0xF)
 		return;
@@ -1806,15 +1900,22 @@ void GatherSampleSkyLightSSE( SSE_sampleLightOutput_t &out, directlight_t *dl, i
 	fltx4 seeAmount = MulSIMD ( totalFractionVisible, ReplicateX4 ( 1.0f / nsamples ) );
 	out.m_flDot[0] = MulSIMD ( dot, seeAmount );
 	out.m_flFalloff = Four_Ones;
-	out.m_flSunAmount = MulSIMD ( seeAmount, ReplicateX4( 10000.0f ) );
+	out.m_flSunAmount[0] = MulSIMD(out.m_flDot[0], out.m_flFalloff);
+
 	for ( int i = 1; i < normalCount; i++ )
 	{
-		if ( bIgnoreNormals )
-			out.m_flDot[i] = ReplicateX4 ( CONSTANT_DOT );
+		if (bIgnoreNormals)
+		{
+			out.m_flDot[i] = ReplicateX4(CONSTANT_DOT);
+			out.m_flSunAmount[i] = Four_Zeros;
+		}
 		else
 		{
-			out.m_flDot[i] = NegSIMD( pNormals[i] * dl->light.normal );
-			out.m_flDot[i] = MulSIMD( out.m_flDot[i], seeAmount );
+			out.m_flDot[i] = NegSIMD(pNormals[i] * dl->light.normal);
+			out.m_flDot[i] = MaxSIMD(out.m_flDot[i], Four_Zeros);
+			out.m_flDot[i] = SoftenCosineTerm(out.m_flDot[i]);
+			out.m_flDot[i] = MulSIMD(out.m_flDot[i], seeAmount);
+			out.m_flSunAmount[i] = MulSIMD(out.m_flDot[i], out.m_flFalloff);
 		}
 	}
 }
@@ -1857,6 +1958,8 @@ void GatherSampleAmbientSkySSE( SSE_sampleLightOutput_t &out, directlight_t *dl,
 		else
 			dots[0] = NegSIMD( pNormals[0] * anorm );
 
+		dots[0] = SoftenCosineTerm(dots[0]);
+
 		fltx4 validity = CmpGtSIMD( dots[0], ReplicateX4( EQUAL_EPSILON ) );
 
 		// No possibility of anybody getting lit
@@ -1873,6 +1976,9 @@ void GatherSampleAmbientSkySSE( SSE_sampleLightOutput_t &out, directlight_t *dl,
 				dots[i] = ReplicateX4( CONSTANT_DOT );
 			else
 				dots[i] = NegSIMD( pNormals[i] * anorm );
+
+			dots[i] = SoftenCosineTerm(dots[i]);
+
 			fltx4 validity2 = CmpGtSIMD( dots[i], ReplicateX4 ( EQUAL_EPSILON ) );
 			dots[i] = AndSIMD( validity2, dots[i] );
 			possibleHitCount[i] = AddSIMD( AndSIMD( AndSIMD( validity, validity2 ), Four_Ones ), possibleHitCount[i] );
@@ -1906,6 +2012,7 @@ void GatherSampleAmbientSkySSE( SSE_sampleLightOutput_t &out, directlight_t *dl,
 		out.m_flDot[i] = MulSIMD( factor, sumdot );
 		out.m_flDot[i] = ReciprocalSIMD( out.m_flDot[i] );
 		out.m_flDot[i] = MulSIMD( ambient_intensity[i], out.m_flDot[i] );
+		out.m_flSunAmount[i] = Four_Zeros;
 	}
 
 }
@@ -1940,6 +2047,8 @@ void GatherSampleStandardLightSSE( SSE_sampleLightOutput_t &out, directlight_t *
 	if ( !bIgnoreNormals )
 		dot = delta * pNormals[0];
 	dot = MaxSIMD( Four_Zeros, dot );
+
+	dot = SoftenCosineTerm(dot);
 
 	// Affix dot to zero if past fade distz
 	bool bHasHardFalloff = ( dl->m_flEndFadeDistance > dl->m_flStartFadeDistance );
@@ -2079,12 +2188,16 @@ void GatherSampleStandardLightSSE( SSE_sampleLightOutput_t &out, directlight_t *
 	out.m_flDot[0] = dot;
 	for ( int i = 1; i < normalCount; i++ )
 	{
-		if ( bIgnoreNormals )
-			out.m_flDot[i] = ReplicateX4( (float) CONSTANT_DOT );
+		if (bIgnoreNormals)
+		{
+			out.m_flDot[i] = ReplicateX4((float)CONSTANT_DOT);
+			out.m_flSunAmount[i] = Four_Zeros;
+		}
 		else
 		{
 			out.m_flDot[i] = pNormals[i] * delta;
-			out.m_flDot[i] = MaxSIMD( Four_Zeros, out.m_flDot[i] );
+			out.m_flDot[i] = MaxSIMD(Four_Zeros, out.m_flDot[i]);
+			out.m_flSunAmount[i] = Four_Zeros;
 		}
 	}
 }
@@ -2102,9 +2215,11 @@ void GatherSampleLightSSE( SSE_sampleLightOutput_t &out, directlight_t *dl, int 
 					   float flEpsilon )
 {
 	for ( int b = 0; b < normalCount; b++ )
+	{
 		out.m_flDot[b] = Four_Zeros;
+		out.m_flSunAmount[b] = Four_Zeros;
+	}
 	out.m_flFalloff = Four_Zeros;
-	out.m_flSunAmount = Four_Zeros;
 	Assert( normalCount <= (NUM_BUMP_VECTS+1) );
 
 	// skylights work fundamentally differently than normal lights
@@ -2129,18 +2244,40 @@ void GatherSampleLightSSE( SSE_sampleLightOutput_t &out, directlight_t *dl, int 
 		return;
 	}
 
+	// Ambient occlusion for the 4 sample positions & normals
+	fltx4 ao = Four_Ones;
+	bool bIgnoreNormals = (nLFlags & GATHERLFLAGS_IGNORE_NORMALS) != 0;
+	if (!bIgnoreNormals) // Don't calculate ambient occlusion for objects that ignore normals for gathering light
+	{
+		if (nLFlags & GATHERLFLAGS_STATICPROP)
+		{
+			// for static props we want the sun amount for the basis normals to be mutliplied by the ao of the main vertex normal only.
+			// lightmaps using this path do not send basis normals here, we do so for static props to take advantage of the SIMD optimisation this path provides.
+			ao = CalculateAmbientOcclusion4(pos, *pNormals, static_prop_index_to_ignore);
+			fltx4 ao0 = SplatXSIMD(ao);
+			ao = ao0;
+		}
+		else
+		{
+			ao = CalculateAmbientOcclusion4(pos, *pNormals, static_prop_index_to_ignore);
+		}
+	}
+
 	// NOTE: Notice here that if the light is on the back side of the face
 	// (tested by checking the dot product of the face normal and the light position)
 	// we don't want it to contribute to *any* of the bumped lightmaps. It glows
 	// in disturbing ways if we don't do this.
 	out.m_flDot[0] = MaxSIMD ( out.m_flDot[0], Four_Zeros );
 	fltx4 notZero = CmpGtSIMD( out.m_flDot[0], Four_Zeros );
+	out.m_flDot[0] = MulSIMD(out.m_flDot[0], ao);
+	out.m_flSunAmount[0] = MulSIMD(out.m_flSunAmount[0], ao);
 	for ( int n = 1; n < normalCount; n++ )
 	{
 		out.m_flDot[n] = MaxSIMD( out.m_flDot[n], Four_Zeros );
 		out.m_flDot[n] = AndSIMD( out.m_flDot[n], notZero );
+		out.m_flDot[n] = MulSIMD( out.m_flDot[n], ao );
+		out.m_flSunAmount[n] = MulSIMD( out.m_flSunAmount[n], ao );
 	}
-
 }
 
 /*
@@ -2581,6 +2718,44 @@ static void ComputeIlluminationPointAndNormalsSSE( lightinfo_t const& l, FourVec
 }
 
 //-----------------------------------------------------------------------------
+// Compute the illumination point + normal for the sample on a displacement
+// (see ComputeIlluminationPointAndNormalsSSE above)
+//-----------------------------------------------------------------------------
+static void ComputeIlluminationPointAndNormalsForDisp( lightinfo_t const& l, FourVectors &pos, FourVectors &norm, SSE_SampleInfo_t* pInfo )
+{
+	pInfo->m_PointNormals[ 0 ] = norm;
+
+	if ( pInfo->m_NormalCount > 1 )
+	{
+		Vector bv[ 4 ][ NUM_BUMP_VECTS ];
+		for ( int j = 0; j < 4; j++ )
+		{
+			// TODO: using Vec may slow things down a bit
+			GetBumpNormals( pInfo->m_pTexInfo->textureVecsTexelsPerWorldUnits[ 0 ],
+							pInfo->m_pTexInfo->textureVecsTexelsPerWorldUnits[ 1 ],
+							l.facenormal, norm.Vec( j ), bv[ j ] );
+		}
+		for ( int b = 0; b < NUM_BUMP_VECTS; b++ )
+		{
+			pInfo->m_PointNormals[ b + 1 ].LoadAndSwizzle( bv[ 0 ][ b ], bv[ 1 ][ b ], bv[ 2 ][ b ], bv[ 3 ][ b ] );
+		}
+	}
+
+	pInfo->m_Points = pos;
+
+	// FIXME: move sample point off the surface a bit, this is done so that
+	// light sampling will not be affected by a bug	where raycasts will
+	// intersect with the face being lit. We really should just have that
+	// logic in GatherSampleLight
+	FourVectors faceNormal = norm;
+	pInfo->m_Points += faceNormal;
+
+	// TODO: this may slow things down a bit ( using Vec )
+	for ( int j = 0; j < 4; j++ )
+		pInfo->m_Clusters[ j ] = ClusterFromPoint( pos.Vec( j ) );
+}
+
+//-----------------------------------------------------------------------------
 // Iterates over all lights and computes lighting at up to 4 sample points
 //-----------------------------------------------------------------------------
 static void GatherSampleLightAt4Points( SSE_SampleInfo_t& info, int sampleIdx, int numSamples )
@@ -2659,7 +2834,7 @@ static void GatherSampleLightAt4Points( SSE_SampleInfo_t& info, int sampleIdx, i
 		{
 			for ( int i = 0; i < numSamples; i++ )
 			{
-				pLightmaps[n][sampleIdx + i].AddLight( SubFloat( fxdot[n], i ), dl->light.intensity, SubFloat( out.m_flSunAmount, i ) );
+				pLightmaps[n][sampleIdx + i].AddLight( SubFloat( fxdot[n], i ), dl->light.intensity, SubFloat( out.m_flSunAmount[n], i ) );
 			}
 		}
 	}
@@ -2733,7 +2908,7 @@ static void ResampleLightAt4Points( SSE_SampleInfo_t& info, int lightStyleIndex,
 		{
 			for( int n = 0; n < info.m_NormalCount; ++n )
 			{
-				pLightmap[i][n].AddLight( SubFloat( fxdot[n], i ), dl->light.intensity, SubFloat( out.m_flSunAmount, i ) );
+				pLightmap[i][n].AddLight( SubFloat( fxdot[n], i ), dl->light.intensity, SubFloat( out.m_flSunAmount[n], i ) );
 			}
 		}
 	}
@@ -2742,7 +2917,7 @@ static void ResampleLightAt4Points( SSE_SampleInfo_t& info, int lightStyleIndex,
 bool PointsInWinding ( FourVectors const & point, winding_t *w, int &invalidBits )
 {
 	FourVectors edge, toPt, cross, testCross, p0, p1;
-	fltx4 invalidMask;
+	fltx4 invalidMask = Four_Zeros;
 
 	//
 	// get the first normal to test
@@ -2754,7 +2929,9 @@ bool PointsInWinding ( FourVectors const & point, winding_t *w, int &invalidBits
 	edge = p1;
 	edge -= p0;
 	testCross = edge ^ toPt;
-	testCross.VectorNormalizeFast();
+	// safer against /0 - testCross.VectorNormalizeFast();
+	fltx4 mag_sq = testCross * testCross;
+	testCross *= ReciprocalSqrtEstSaturateSIMD(mag_sq);
 
 	for( int ndxPt = 1; ndxPt < w->numpoints; ndxPt++ )
 	{
@@ -2765,7 +2942,9 @@ bool PointsInWinding ( FourVectors const & point, winding_t *w, int &invalidBits
 		edge = p1;
 		edge -= p0;
 		cross = edge ^ toPt;
-		cross.VectorNormalizeFast();
+		// safer against /0 - cross.VectorNormalizeFast();
+		mag_sq = cross * cross;
+		cross *= ReciprocalSqrtEstSaturateSIMD(mag_sq);
 
 		fltx4 dot = cross * testCross;
 		invalidMask = OrSIMD( invalidMask, CmpLtSIMD( dot, Four_Zeros ) );
@@ -2807,6 +2986,29 @@ static int SupersampleLightAtPoint( lightinfo_t& l, SSE_SampleInfo_t& info,
 
 	FourVectors superSampleLightCoord;
 	FourVectors superSamplePosition;
+	superSamplePosition.DuplicateVector(sample.pos);
+
+	Vector wsError;
+	FourVectors superSampleWorldSpaceError;
+
+	float stepU = 0.0f;
+	float stepV = 0.0f;
+	if ( info.m_IsDispFace )
+	{
+		// compensate for error when transforming back to worldspace (only enabled for displacements)
+		Vector toWorld;
+		LuxelSpaceToWorld( &l, temp.x, temp.y, toWorld );
+		VectorSubtract( sample.pos, toWorld, wsError );
+		superSampleWorldSpaceError.DuplicateVector( wsError );
+
+		// lightmap size
+		int width = l.face->m_LightmapTextureSizeInLuxels[ 0 ] + 1;
+		int height = l.face->m_LightmapTextureSizeInLuxels[ 1 ] + 1;
+
+		// calculate the steps in uv space
+		stepU = 1.0f / (float)width;
+		stepV = 1.0f / (float)height;
+	}
 
 	if ( flags & NON_AMBIENT_ONLY )
 	{
@@ -2828,6 +3030,29 @@ static int SupersampleLightAtPoint( lightinfo_t& l, SSE_SampleInfo_t& info,
 			// it lies within the sample winding
 			LuxelSpaceToWorld( &l, superSampleLightCoord[0], superSampleLightCoord[1], superSamplePosition );
 
+			if ( info.m_IsDispFace )
+			{
+				// Fix up error from world to luxel and back again
+				superSamplePosition += superSampleWorldSpaceError;
+
+				// Find pos and norm for disp from uv supersample offsets
+ 				Vector vDispP[4], vDispN[4];
+  				for ( int i = 0; i < 4; i++ )
+ 				{
+ 					vDispP[ i ] = superSamplePosition.Vec( i );
+					Vector2D uv;
+
+					uv.x = sample.coord[0] + ( aRow[ s ] * stepU );
+					uv.y = sample.coord[1] + ( aRow[ i ] * stepV );
+
+					StaticDispMgr()->GetDispSurfPointAndNormalFromUV( info.m_FaceNum, vDispP[ i ], vDispN[ i ], uv, false );
+				}
+				superSamplePosition = FourVectors( vDispP[ 0 ], vDispP[ 1 ], vDispP[ 2 ], vDispP[ 3 ] );
+				superSampleNormal = FourVectors( vDispN[ 0 ], vDispN[ 1 ], vDispN[ 2 ], vDispN[ 3 ] );
+
+				ComputeIlluminationPointAndNormalsForDisp( l, superSamplePosition, superSampleNormal, &info );
+			}
+
 			// A winding should exist only if the sample wasn't a uniform luxel, or if g_bDumpPatches is true.
 			int invalidBits = 0;
 			if ( sample.w && !PointsInWinding( superSamplePosition, sample.w, invalidBits ) )
@@ -2835,7 +3060,8 @@ static int SupersampleLightAtPoint( lightinfo_t& l, SSE_SampleInfo_t& info,
 
 			// Compute the super-sample illumination point and normal
 			// We're assuming the flat normal is the same for all supersamples
-			ComputeIlluminationPointAndNormalsSSE( l, superSamplePosition, superSampleNormal, &info, 4 );
+			if (!info.m_IsDispFace)
+				ComputeIlluminationPointAndNormalsSSE( l, superSamplePosition, superSampleNormal, &info, 4 );
 
 			// Resample the non-ambient light at this point...
 			LightingValue_t result[4][NUM_BUMP_VECTS+1];
@@ -2865,11 +3091,36 @@ static int SupersampleLightAtPoint( lightinfo_t& l, SSE_SampleInfo_t& info,
 
 		LuxelSpaceToWorld( &l, superSampleLightCoord[0], superSampleLightCoord[1], superSamplePosition );
 
+		if ( info.m_IsDispFace )
+		{
+			// Fix up error from world to luxel and back again
+			superSamplePosition += superSampleWorldSpaceError;
+
+			// Find pos and norm for disp from uv supersample offsets
+			Vector vDispP[ 4 ], vDispN[ 4 ];
+			for ( int i = 0; i < 4; i++ )
+			{
+				vDispP[ i ] = superSamplePosition.Vec( i );
+				Vector uvOffsets = superSampleOffsets.Vec( i );
+				Vector2D uv;
+
+				uv.x = sample.coord[ 0 ] + ( uvOffsets.x * stepU );
+				uv.y = sample.coord[ 1 ] + ( uvOffsets.y * stepV );
+
+				StaticDispMgr()->GetDispSurfPointAndNormalFromUV( info.m_FaceNum, vDispP[ i ], vDispN[ i ], uv, false );
+			}
+			superSamplePosition = FourVectors( vDispP[ 0 ], vDispP[ 1 ], vDispP[ 2 ], vDispP[ 3 ] );
+			superSampleNormal = FourVectors( vDispN[ 0 ], vDispN[ 1 ], vDispN[ 2 ], vDispN[ 3 ] );
+
+			ComputeIlluminationPointAndNormalsForDisp( l, superSamplePosition, superSampleNormal, &info );
+		}
+
 		int invalidBits = 0;
 		if ( sample.w && !PointsInWinding( superSamplePosition, sample.w, invalidBits ) )
 			return 0;
 
-		ComputeIlluminationPointAndNormalsSSE( l, superSamplePosition, superSampleNormal, &info, 4 );
+		if (!info.m_IsDispFace)
+			ComputeIlluminationPointAndNormalsSSE( l, superSamplePosition, superSampleNormal, &info, 4 );
 
 		LightingValue_t result[4][NUM_BUMP_VECTS+1];
 		ResampleLightAt4Points( info, lightStyleIndex, AMBIENT_ONLY, result );
@@ -3261,8 +3512,9 @@ void BuildFacelights (int iThread, int facenum)
 		return;
 	}
 
-	// get rid of the -extra functionality on displacement surfaces
-	if (do_extra && !sampleInfo.m_IsDispFace)
+	// Enabling supersampling for displacements (previous revision always disabled do_extra for disp)
+	// improves continuity significantly between disp and brush surfaces, especially when using high frequency alpha shadow materials
+	if (do_extra)
 	{
 		// For each lightstyle, perform a supersampling pass
 		for ( i = 0; i < MAXLIGHTMAPS; ++i )
@@ -3457,6 +3709,58 @@ void BuildPatchLights( int facenum )
 #endif
 }
 
+void BuildStaticPropPatchlights( int iThread, int nPatch )
+{
+	if ( g_Patches[ nPatch ].faceNumber >= 0 )
+	{
+		// Not a static prop patch
+		return;
+	}
+	CPatch &patch = g_Patches[ nPatch ];
+
+	// Random sample locations
+	Vector vecOrigin = patch.winding->p[ 0 ];
+	Vector vecU = patch.winding->p[ 2 ] - patch.winding->p[ 0 ];
+	Vector vecV = patch.winding->p[ 1 ] - patch.winding->p[ 0 ];
+	int nSampleCount = Max( 1, int( patch.area / 16.0f ) );
+	float flSampleArea = patch.area / float( nSampleCount );
+	float flSampleFrac = 1.0f / float( nSampleCount );
+	sample_t *pSamples = new sample_t[ nSampleCount ];
+	memset( pSamples, 0, sizeof( sample_t )*nSampleCount );
+	for ( int i = 0; i < nSampleCount; i++ )
+	{
+		// Shitty. Should be jittered instead or some other better distribution over the triangle.
+		float flU = RandomFloat();
+		float flV = RandomFloat();
+		if ( flU + flV > 1.0f )
+		{
+			flU = 1.0f - flU;
+			flV = 1.0f - flV;
+			Swap( flU, flV );
+		}
+		pSamples[ i ].pos = vecOrigin + flU * vecU + flV * vecV;
+		pSamples[ i ].normal = patch.normal;
+		pSamples[ i ].area = flSampleArea;
+	}
+
+	Vector directColor( 0.0f, 0.0f, 0.0f );
+	float flSunAmount = 0.0f;
+
+	// sample the lights at each sample location
+	for ( int i = 0; i < nSampleCount; i++ )
+	{
+		sample_t *sample = pSamples + i;
+
+		directColor.Init( 0.0f, 0.0f, 0.0f );
+		flSunAmount = 0.0f;
+		ComputeDirectLightingAtPoint( sample->pos, &sample->normal, &directColor, &flSunAmount, 1, false, iThread, -1, 0 );
+		directColor *= g_flStaticPropBounceBoost;
+		patch.totallight.light[ 0 ] += directColor * flSampleFrac;
+		patch.directlight += directColor * flSampleFrac;
+	}
+
+	delete[] pSamples;
+}
 
 /*
   =============
@@ -3512,6 +3816,9 @@ void PrecompLightmapOffsets()
 		{
 	        lightdatasize += nLuxels * 4 * lightstyles;
 		}
+
+		// Add room for additional light data here that will be packed into lightmap alpha
+		lightdatasize += nLuxels * 4 * lightstyles;
     }
 
 	// The incremental lighting code needs us to preserve the contents of dlightdata

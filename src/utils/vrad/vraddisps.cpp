@@ -106,6 +106,8 @@ public:
 
 	// utility
 	void GetDispSurfNormal( int ndxFace, Vector &pt, Vector &ptNormal, bool bInside );
+	void GetDispSurfPointAndNormalFromUV( int ndxFace, Vector &pt, Vector &ptNormal,
+										  Vector2D &uv, bool bInside );
 	void GetDispSurf( int ndxFace, CVRADDispColl **ppDispTree );
 
 	// bsp tree functions
@@ -164,7 +166,7 @@ private:
 											radial_t *pRadial, int ndxRadial, bool bBump,
 											CUtlVector<CPatch*> &interestingPatches );
 
-	bool IsNeighbor( int iDispFace, int iNeighborFace );
+	bool IsNeighbor( int iDispFace, int iNeighborFace, bool bCheck2ndDegreeNeighbors = false );
 
 	void GetInterestingPatchesForLuxels( 
 		int ndxFace,
@@ -659,6 +661,32 @@ void CVRadDispMgr::GetDispSurfNormal( int ndxFace, Vector &pt, Vector &ptNormal,
 	pDispTree->DispUVToSurfPoint( uv, pt, 1.0f );
 }
 
+//-----------------------------------------------------------------------------
+//-----------------------------------------------------------------------------
+void CVRadDispMgr::GetDispSurfPointAndNormalFromUV( int ndxFace, Vector &pt, Vector &ptNormal,
+													Vector2D &uv, bool bInside )
+{
+	// get the displacement surface data
+	DispCollTree_t &dispTree = m_DispTrees[ g_pFaces[ ndxFace ].dispinfo ];
+	CVRADDispColl *pDispTree = dispTree.m_pDispTree;
+
+	if ( bInside )
+	{
+		if ( uv[ 0 ] < 0.0f || uv[ 0 ] > 1.0f ) { Msg( "Disp UV (%f) outside bounds!\n", uv[ 0 ] ); }
+		if ( uv[ 1 ] < 0.0f || uv[ 1 ] > 1.0f ) { Msg( "Disp UV (%f) outside bounds!\n", uv[ 1 ] ); }
+	}
+
+	if ( uv[ 0 ] < 0.0f ) { uv[ 0 ] = 0.0f; }
+	if ( uv[ 0 ] > 1.0f ) { uv[ 0 ] = 1.0f; }
+	if ( uv[ 1 ] < 0.0f ) { uv[ 1 ] = 0.0f; }
+	if ( uv[ 1 ] > 1.0f ) { uv[ 1 ] = 1.0f; }
+
+	// get the normal at "pt"
+	pDispTree->DispUVToSurfNormal( uv, ptNormal );
+
+	// get the new "pt"
+	pDispTree->DispUVToSurfPoint( uv, pt, 1.0f );
+}
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
@@ -909,7 +937,7 @@ void AddSampleLightToRadial( Vector const &samplePos, Vector const &sampleNormal
 
 //-----------------------------------------------------------------------------
 //-----------------------------------------------------------------------------
-bool CVRadDispMgr::IsNeighbor( int iFace, int iNeighborFace )
+bool CVRadDispMgr::IsNeighbor( int iFace, int iNeighborFace, bool bCheck2ndDegreeNeighbors )
 {
 	if ( iFace == iNeighborFace )
 		return true;
@@ -920,6 +948,20 @@ bool CVRadDispMgr::IsNeighbor( int iFace, int iNeighborFace )
 		if ( pFaceNeighbor->neighbor[iNeighbor] == iNeighborFace )
 			return true;
 	}
+
+	if ( bCheck2ndDegreeNeighbors )
+	{
+		for ( int iNeighbor = 0; iNeighbor < pFaceNeighbor->numneighbors; iNeighbor++ )
+		{
+			faceneighbor_t *pFaceNeighbor2 = &faceneighbor[ pFaceNeighbor->neighbor[ iNeighbor ] ];
+			for ( int iNeighbor2 = 0; iNeighbor2 < pFaceNeighbor2->numneighbors; iNeighbor2++ )
+			{
+				if ( pFaceNeighbor2->neighbor[ iNeighbor2 ] == iNeighborFace )
+					return true;
+			}
+		}
+	}
+
 
 	return false;
 }
@@ -1137,7 +1179,7 @@ void AddPatchLightToRadial( Vector const &patchOrigin, Vector const &patchNormal
 		if( bNeighborBump )
 		{
 			float flScale = patchNormal.Dot( normals[0] );
-			flScale = clamp( flScale, 0.0f, flScale );
+			flScale = max( 0.0f, flScale );
 			float flBumpInfluence = influence * flScale;
 
 			for( int ndxBump = 0; ndxBump < ( NUM_BUMP_VECTS+1 ); ndxBump++ )
@@ -1150,7 +1192,7 @@ void AddPatchLightToRadial( Vector const &patchOrigin, Vector const &patchNormal
 		else
 		{
 			float flScale = patchNormal.Dot( normals[0] );
-			flScale = clamp( flScale, 0.0f, flScale );
+			flScale = max( 0.0f, flScale );
 			float flBumpInfluence = influence * flScale * 0.05f;
 
 			for( int ndxBump = 0; ndxBump < ( NUM_BUMP_VECTS+1 ); ndxBump++ )
@@ -1164,7 +1206,7 @@ void AddPatchLightToRadial( Vector const &patchOrigin, Vector const &patchNormal
 	else
 	{
 		float flScale = patchNormal.Dot( luxelNormal );
-		flScale = clamp( flScale, 0.0f, flScale );
+		flScale = max( 0.0f, flScale );
 		influence *= flScale;
 		pRadial->light[0][ndxRadial].AddWeighted( pPatchLight[0], influence );
 
@@ -1340,7 +1382,7 @@ void CVRadDispMgr::GetInterestingPatchesForLuxels(
 						{
 							pPatch->m_IterationKey = curIterationKey;
 							
-							if ( IsNeighbor( ndxFace, pPatch->faceNumber ) )
+							if (IsNeighbor(ndxFace, pPatch->faceNumber, g_bLargeDispSampleRadius))
 							{
 								interestingPatches.AddToTail( pPatch );
 							}
@@ -1582,21 +1624,13 @@ bool CVRadDispMgr::BuildDispSamples( lightinfo_t *pLightInfo, facelight_t *pFace
 	//
 	int ndxU, ndxV;
 
-	// NOTE: These allocations are necessary to avoid stack overflow
-	// FIXME: Solve with storing global per-thread temp buffers if there's
-	// a performance problem with this solution...
-	bool bTempAllocationNecessary = ((height + 1) * (width + 1)) > SINGLE_BRUSH_MAP;
+	CUtlVector<sample_t> samples;
+	samples.SetCount(SINGLEMAP);
+	sample_t *pSamples = samples.Base();
 
-	Vector worldPointBuffer[SINGLE_BRUSH_MAP];
-	sample_t sampleBuffer[SINGLE_BRUSH_MAP*2];
-
-	Vector *pWorldPoints = worldPointBuffer;
-	sample_t *pSamples = sampleBuffer;
-	if (bTempAllocationNecessary)
-	{
-		pWorldPoints = new Vector[ SINGLEMAP ];
-		pSamples = new sample_t[ SINGLEMAP ];
-	}
+	CUtlVector<Vector> worldPoints;
+	worldPoints.SetCount(SINGLEMAP);
+	Vector *pWorldPoints = worldPoints.Base();
 
 	for( ndxV = 0; ndxV < ( height + 1 ); ndxV++ )
 	{
@@ -1661,8 +1695,8 @@ bool CVRadDispMgr::BuildDispSamples( lightinfo_t *pLightInfo, facelight_t *pFace
 	//
 	pFaceLight->numsamples = width * height;
 	pFaceLight->sample = ( sample_t* )calloc( pFaceLight->numsamples, sizeof( *pFaceLight->sample ) );
-	if( !pFaceLight->sample )
-		goto buildDispSamplesError;
+	if (!pFaceLight->sample)
+		return false;
 
 	memcpy( pFaceLight->sample, pSamples, pFaceLight->numsamples * sizeof( *pFaceLight->sample ) );
 
@@ -1672,22 +1706,7 @@ bool CVRadDispMgr::BuildDispSamples( lightinfo_t *pLightInfo, facelight_t *pFace
 		Msg( "BuildDispSamples: WARNING - no samples %d\n", pLightInfo->face - g_pFaces );
 	}
  
-	if (bTempAllocationNecessary)
-	{
-		delete[] pWorldPoints;
-		delete[] pSamples;
-	}
-
 	return true;
-
-buildDispSamplesError:
-	if (bTempAllocationNecessary)
-	{
-		delete[] pWorldPoints;
-		delete[] pSamples;
-	}
-
-	return false;
 }
 
 

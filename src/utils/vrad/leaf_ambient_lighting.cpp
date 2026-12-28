@@ -431,7 +431,7 @@ void Mod_LeafAmbientColorAtPos( Vector *pOut, const Vector &pos, const CUtlVecto
 }
 
 // this samples the lighting at each sample and removes any unnecessary samples
-void CompressAmbientSampleList( CUtlVector<ambientsample_t> &list )
+void CompressAmbientSampleList(CUtlVector<ambientsample_t> &list, int nThreshold)
 {
 	Vector testCube[6];
 	for ( int i = 0; i < list.Count(); i++ )
@@ -439,7 +439,7 @@ void CompressAmbientSampleList( CUtlVector<ambientsample_t> &list )
 		if ( list.Count() > 1 )
 		{
 			Mod_LeafAmbientColorAtPos( testCube, list[i].pos, list, i );
-			if ( CubeDeltaGammaSpace(testCube, list[i].cube) < 3 )
+			if ( CubeDeltaGammaSpace(testCube, list[i].cube) < nThreshold )
 			{
 				list.FastRemove(i);
 				i--;
@@ -540,7 +540,7 @@ void ComputeAmbientForLeaf( int iThread, int leafID, CUtlVector<ambientsample_t>
 	zSize = max(xSize,1);
 	// generate update 128 candidate samples, always at least one sample
 	int volumeCount = xSize * ySize * zSize;
-	if ( g_bFastAmbient )
+	if (g_bFastAmbient || g_bAmbientFromLeafCenters)
 	{
 		// save compute time, only do one sample
 		volumeCount = 1;
@@ -557,14 +557,35 @@ void ComputeAmbientForLeaf( int iThread, int leafID, CUtlVector<ambientsample_t>
 	{
 		// compute each candidate sample and add to the list
 		Vector samplePosition;
-		sampler.GenerateLeafSamplePosition( leafID, leafPlanes, samplePosition );
+		if (g_bAmbientFromLeafCenters)
+		{
+			samplePosition = (Vector(dleafs[leafID].mins[0], dleafs[leafID].mins[1], dleafs[leafID].mins[2]) + Vector(dleafs[leafID].maxs[0], dleafs[leafID].maxs[1], dleafs[leafID].maxs[2])) * 0.5f;
+		}
+		else
+		{
+			sampler.GenerateLeafSamplePosition(leafID, leafPlanes, samplePosition);
+		}
+
 		ComputeAmbientFromSphericalSamples( iThread, samplePosition, cube );
 		// note this will remove the least valuable sample once the limit is reached
 		AddSampleToList( list, samplePosition, cube );
 	}
 
 	// remove any samples that can be reconstructed with the remaining data
-	CompressAmbientSampleList( list );
+	int nThreshold = 3;
+	CompressAmbientSampleList(list, nThreshold);
+
+	// cull more aggressively to try and hit the desired reduction
+	if (list.Count() > 1 && g_flLeafAmbientSampleReduction < 1.0f)
+	{
+		int nListCountTarget = MAX(1, RoundFloatToInt((float)list.Count() * g_flLeafAmbientSampleReduction));
+
+		while (list.Count() > nListCountTarget && nThreshold < 48)
+		{
+			nThreshold++;
+			CompressAmbientSampleList(list, nThreshold);
+		}
+	}
 }
 
 static void ThreadComputeLeafAmbient( int iThread, void *pUserData )

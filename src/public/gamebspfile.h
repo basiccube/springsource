@@ -35,7 +35,7 @@ enum
 	GAMELUMP_DETAIL_PROPS_VERSION = 4,
 	GAMELUMP_DETAIL_PROP_LIGHTING_VERSION = 0,
 	GAMELUMP_STATIC_PROPS_MIN_VERSION = 4,
-	GAMELUMP_STATIC_PROPS_VERSION = 9,
+	GAMELUMP_STATIC_PROPS_VERSION = 11,
 	GAMELUMP_STATIC_PROP_LIGHTING_VERSION = 0,
 	GAMELUMP_DETAIL_PROP_LIGHTING_HDR_VERSION = 0,
 };
@@ -138,6 +138,14 @@ enum
 	STATIC_PROP_NO_SELF_SHADOWING = 0x80,					// disable self shadowing in vrad
 
 	STATIC_PROP_WC_MASK		= 0xdc,							// all flags settable in hammer (?)
+};
+
+// Extended flags (new for version V10) - so we don't need to keep re-purposing the torturted old 8-bit m_Flags field in each branch/project.
+enum
+{
+	STATIC_PROP_FLAGS_EX_DISABLE_SHADOW_DEPTH	= 0x1,		// do not render this prop into the CSM or flashlight shadow depth buffers (but still cast shadows into lightmaps)
+	STATIC_PROP_FLAGS_EX_DISABLE_CSM			= 0x2,		// do not render this prop into the CSM depth buffers (but still cast shadows into lightmaps and potentially draw into flashlight shadow buffers) - currently only set at runtime
+	STATIC_PROP_FLAGS_EX_ENABLE_LIGHT_BOUNCE	= 0x4,		// Allow indirect light to bounce off this static prop in vrad
 };
 
 struct StaticPropDictLump_t
@@ -245,6 +253,57 @@ struct StaticPropLumpV8_t
 	color32			m_DiffuseModulation;	// per instance color and alpha modulation
 };
 
+struct StaticPropLumpV9_t
+{
+	DECLARE_BYTESWAP_DATADESC();
+	Vector			m_Origin;
+	QAngle			m_Angles;
+	unsigned short	m_PropType;
+	unsigned short	m_FirstLeaf;
+	unsigned short	m_LeafCount;
+	unsigned char	m_Solid;
+	unsigned char	m_Flags;
+	int				m_Skin;
+	float			m_FadeMinDist;
+	float			m_FadeMaxDist;
+	Vector			m_LightingOrigin;
+	float			m_flForcedFadeScale;
+	unsigned char	m_nMinCPULevel;
+	unsigned char	m_nMaxCPULevel;
+	unsigned char	m_nMinGPULevel;
+	unsigned char	m_nMaxGPULevel;
+	//	int				m_Lighting;			// index into the GAMELUMP_STATIC_PROP_LIGHTING lump
+	color32			m_DiffuseModulation;	// per instance color and alpha modulation
+	bool			m_bDisableX360;
+};
+
+// version 10
+struct StaticPropLumpV10_t
+{
+	DECLARE_BYTESWAP_DATADESC();
+	Vector			m_Origin;
+	QAngle			m_Angles;
+	unsigned short	m_PropType;
+	unsigned short	m_FirstLeaf;
+	unsigned short	m_LeafCount;
+	unsigned char	m_Solid;
+	unsigned char	m_Flags;
+	int				m_Skin;
+	float			m_FadeMinDist;
+	float			m_FadeMaxDist;
+	Vector			m_LightingOrigin;
+	float			m_flForcedFadeScale;
+	unsigned char	m_nMinCPULevel;
+	unsigned char	m_nMaxCPULevel;
+	unsigned char	m_nMinGPULevel;
+	unsigned char	m_nMaxGPULevel;
+	//	int				m_Lighting;			// index into the GAMELUMP_STATIC_PROP_LIGHTING lump
+	color32			m_DiffuseModulation;	// per instance color and alpha modulation
+	bool			m_bDisableX360;
+	int				m_FlagsEx;				// more flags (introduced in v10)
+};
+
+// version 11
 struct StaticPropLump_t
 {
 	DECLARE_BYTESWAP_DATADESC();
@@ -267,6 +326,8 @@ struct StaticPropLump_t
 	//	int				m_Lighting;			// index into the GAMELUMP_STATIC_PROP_LIGHTING lump
 	color32			m_DiffuseModulation;	// per instance color and alpha modulation
 	bool			m_bDisableX360;
+	int				m_FlagsEx;				// more flags (introduced in v10)
+	float			m_flScale;				// static props support a uniform scale attribute in v11
 };
 
 struct StaticPropLeafLump_t

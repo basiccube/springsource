@@ -1547,6 +1547,8 @@ void CStaticPropMgr::UnserializeModels( CUtlBuffer& buf )
 			lump.m_nMinCPULevel = lump.m_nMaxCPULevel = lump.m_nMinGPULevel = lump.m_nMaxGPULevel = 0;
 			lump.m_DiffuseModulation.r = lump.m_DiffuseModulation.g = lump.m_DiffuseModulation.b = lump.m_DiffuseModulation.a = 255; // default color/alpha modulation to identity
 			lump.m_bDisableX360 = false;
+			lump.m_FlagsEx = 0;
+			lump.m_flScale = 1.0f;
 			break;
 
 		case 5:
@@ -1554,6 +1556,8 @@ void CStaticPropMgr::UnserializeModels( CUtlBuffer& buf )
 			lump.m_nMinCPULevel = lump.m_nMaxCPULevel = lump.m_nMinGPULevel = lump.m_nMaxGPULevel = 0;
 			lump.m_DiffuseModulation.r = lump.m_DiffuseModulation.g = lump.m_DiffuseModulation.b = lump.m_DiffuseModulation.a = 255; // default color/alpha modulation to identity
 			lump.m_bDisableX360 = false;
+			lump.m_FlagsEx = 0;
+			lump.m_flScale = 1.0f;
 			break;
 
 		case 6:
@@ -1561,20 +1565,37 @@ void CStaticPropMgr::UnserializeModels( CUtlBuffer& buf )
 			lump.m_nMinCPULevel = lump.m_nMaxCPULevel = lump.m_nMinGPULevel = lump.m_nMaxGPULevel = 0;
 			lump.m_DiffuseModulation.r = lump.m_DiffuseModulation.g = lump.m_DiffuseModulation.b = lump.m_DiffuseModulation.a = 255; // default color/alpha modulation to identity
 			lump.m_bDisableX360 = false;
+			lump.m_FlagsEx = 0;
+			lump.m_flScale = 1.0f;
 			break;
 
 		case 7:
 			buf.Get( &lump, sizeof( StaticPropLumpV7_t ) );
 			lump.m_nMinCPULevel = lump.m_nMaxCPULevel = lump.m_nMinGPULevel = lump.m_nMaxGPULevel = 0;
 			lump.m_bDisableX360 = false;
+			lump.m_FlagsEx = 0;
+			lump.m_flScale = 1.0f;
 			break;
 
 		case 8:
 			buf.Get( &lump, sizeof( StaticPropLumpV8_t ) );
 			lump.m_bDisableX360 = false;
+			lump.m_FlagsEx = 0;
+			lump.m_flScale = 1.0f;
 			break;
 
 		case 9:
+			buf.Get( &lump, sizeof( StaticPropLumpV9_t ) );
+			lump.m_FlagsEx = 0;
+			lump.m_flScale = 1.0f;
+			break;
+		
+		case 10:
+			buf.Get( &lump, sizeof( StaticPropLumpV10_t ) );
+			lump.m_flScale = 1.0f;
+			break;
+
+		case 11:
 			buf.Get( &lump, sizeof( StaticPropLump_t ) );
 			break;
 		}
