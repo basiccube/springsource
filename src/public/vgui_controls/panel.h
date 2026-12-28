@@ -1017,8 +1017,12 @@ private:
 
 	GCC_DIAG_PUSH_OFF(overflow)
 
+#pragma warning(disable: 4310)
+#pragma warning(disable: 4463)
 	DECLARE_DMXELEMENT_BITFIELD( _pinCorner, byte, Panel )
 	DECLARE_DMXELEMENT_BITFIELD( _autoResizeDirection, byte, Panel )
+#pragma warning(default: 4463)
+#pragma warning(default: 4310)
 
 	GCC_DIAG_POP()
 

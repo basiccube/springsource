@@ -174,7 +174,9 @@ inline ICvar::Iterator::Iterator(ICvar *icvar)
 
 inline ICvar::Iterator::~Iterator( void )
 {
+#pragma warning(disable: 5205)
 	delete m_pIter;
+#pragma warning(default: 5205)
 }
 
 inline void ICvar::Iterator::SetFirst( void ) RESTRICT
