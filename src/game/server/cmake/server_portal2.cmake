@@ -1,6 +1,29 @@
 # Portal 2
 set_game_path(portal2)
 
+set(SERVER_PORTAL2_DEFINES
+	${SERVER_PORTAL_BASE_DEFINES}
+	${SERVER_ECON_BASE_DEFINES}
+	PORTAL2
+	PORTAL2_PUZZLEMAKER
+)
+
+set(SERVER_PORTAL2_INCLUDES
+	${SERVER_PORTAL_BASE_INCLUDES}
+	${SERVER_ECON_BASE_INCLUDES}
+	${ENGINE_INCLUDE_DIR}/meshutils
+	${SHARED_DIR}/episodic
+	${SHARED_DIR}/portal2
+	portal2
+)
+
+set(SERVER_PORTAL2_LIBRARIES
+	blobulator
+	meshutils
+	gcsdk
+	steam_api
+)
+
 set(SERVER_PORTAL2_BASE_SRC ${SERVER_PORTAL_BASE_SRC})
 list(REMOVE_ITEM SERVER_PORTAL2_BASE_SRC
 	player_pickup.cpp
@@ -49,6 +72,9 @@ set(SERVER_PORTAL2_PAINT_SRC
 )
 
 set(SERVER_PORTAL2_SRC
+	${SERVER_ECON_BASE_SRC}
+	${SERVER_PORTAL2_BASE_SRC}
+
 	${SHARED_DIR}/predicted_viewmodel.cpp
 	portal/portal_client.cpp
 	${SHARED_DIR}/portal/portal_gamerules.cpp
@@ -121,38 +147,16 @@ set(SERVER_PORTAL2_SRC
 	${SHARED_DIR}/portal2/trigger_catapult_shared.cpp
 	portal2/prop_testchamber_door.cpp
 	${SHARED_DIR}/portal2/material_index_data_ops_proxy.cpp
-)
-
-add_library(server_portal2 SHARED
-	${SERVER_ECON_BASE_SRC}
-	${SERVER_PORTAL2_BASE_SRC}
-	${SERVER_PORTAL2_SRC}
+	
 	${SERVER_PORTAL2_PAINT_SRC}
 	${SERVER_PORTAL2_WORKSHOP_SRC}
 	${SERVER_PORTAL2_ECONOMY_SRC}
 )
 
-target_compile_definitions(server_portal2 PUBLIC
-	${SERVER_PORTAL_BASE_DEFINES}
-	${SERVER_ECON_BASE_DEFINES}
-	PORTAL2
-	PORTAL2_PUZZLEMAKER
-)
+add_library(server_portal2 SHARED ${SERVER_PORTAL2_SRC})
 
-target_include_directories(server_portal2 PUBLIC
-	${SERVER_PORTAL_BASE_INCLUDES}
-	${SERVER_ECON_BASE_INCLUDES}
-	${ENGINE_INCLUDE_DIR}/meshutils
-	${SHARED_DIR}/episodic
-	${SHARED_DIR}/portal2
-	portal2
-)
-
-target_link_libraries(server_portal2
-	blobulator
-	meshutils
-	gcsdk
-	steam_api
-)
+target_compile_definitions(server_portal2 PUBLIC ${SERVER_PORTAL2_DEFINES})
+target_include_directories(server_portal2 PUBLIC ${SERVER_PORTAL2_INCLUDES})
+target_link_libraries(server_portal2 ${SERVER_PORTAL2_LIBRARIES})
 
 set_server_name(server_portal2)

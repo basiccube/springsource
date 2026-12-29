@@ -1,6 +1,33 @@
 # Portal 2
 set_game_path(portal2)
 
+set(CLIENT_PORTAL2_DEFINES
+	${CLIENT_PORTAL_BASE_DEFINES}
+	${CLIENT_ECON_BASE_DEFINES}
+	PORTAL2
+	PORTAL2_PUZZLEMAKER
+	GAMEUI_EMBEDDED
+	GAMEUI_EXPORTS
+)
+
+set(CLIENT_PORTAL2_INCLUDES
+	${CLIENT_PORTAL_BASE_INCLUDES}
+	${CLIENT_ECON_BASE_INCLUDES}
+	${SHARED_DIR}/episodic
+	${SHARED_DIR}/portal2
+	${ENGINE_INCLUDE_DIR}/meshutils
+	portal2
+	portal2/gameui
+)
+
+set(CLIENT_PORTAL2_LIBRARIES
+	${CLIENT_ECON_BASE_LIBRARIES}
+	blobulator
+	puzzlemaker_lib
+	meshutils
+	vpklib
+)
+
 set(CLIENT_PORTAL2_BASE_SRC ${CLIENT_PORTAL_BASE_SRC})
 list(REMOVE_ITEM CLIENT_PORTAL2_BASE_SRC
 	${SHARED_DIR}/weapon_parse_default.cpp
@@ -14,75 +41,6 @@ list(REMOVE_ITEM CLIENT_PORTAL2_BASE_SRC
 	hud_numericdisplay.cpp
 	hud_vehicle.cpp
 	c_mod_lesson_stubs.cpp
-)
-
-set(CLIENT_PORTAL2_SRC
-	${SHARED_DIR}/predicted_viewmodel.cpp
-	${SHARED_DIR}/cam_thirdperson.cpp
-	${SHARED_DIR}/portal/portal_weapon_parse.cpp
-	${SHARED_DIR}/portal/portal_gamerules.cpp
-	${SHARED_DIR}/portal/portal_mp_gamerules.cpp
-	
-	portal2/c_baseprojectedentity.cpp
-	portal2/c_baseprojector.cpp
-	portal2/c_projected_entity_ambient_sound_proxy.cpp
-	portal2/c_prop_weightedcube.cpp
-	portal2/c_indicator_panel.cpp
-	portal2/c_info_placement_helper.cpp
-	portal2/c_item_photo.cpp
-	portal2/c_npc_hover_turret.cpp
-	portal2/c_npc_personality_core.cpp
-	portal2/c_pointsurvey.cpp
-	portal2/c_portal_playerlocaldata.cpp
-	portal2/c_portal2_lesson.cpp
-	portal2/c_projectedwallentity.cpp
-	portal2/c_prop_floor_button.cpp
-	portal2/c_prop_linked_portal_door.cpp
-	portal2/c_trigger_catapult.cpp
-	portal2/c_trigger_tractorbeam.cpp
-	portal2/hud_coop_ping_indicator.cpp
-	portal2/hud_indicator.cpp
-	portal2/hud_multiplayerbasicinfo.cpp
-	portal2/hud_taunt_earned.cpp
-	portal2/hud_viewfinder.cpp
-	portal2/hud_vs_score_panel.cpp
-	portal2/hud_challenge_stats_panel.cpp
-	portal2/hud_puzzlemaker_map_out_of_date.cpp
-	portal2/hud_puzzlemaker_saving.cpp
-	portal2/c_portal_race_checkpoint.cpp
-	portal2/c_portal_pointpush.cpp
-	portal2/c_env_portal_laser.cpp
-	portal2/c_perfmonitor.cpp
-	portal2/radialbutton.cpp
-	portal2/c_fizzler_multiorigin_sound_player.cpp
-	
-	${SHARED_DIR}/portal/baseprojectedentity_shared.cpp
-	${SHARED_DIR}/portal/projectedwallentity_shared.cpp
-	${SHARED_DIR}/portal/trigger_tractorbeam_shared.cpp
-	${SHARED_DIR}/portal2/portal_grabcontroller_shared.cpp
-	${SHARED_DIR}/portal2/player_pickup.cpp
-	${SHARED_DIR}/portal2/portal_pointpush_shared.cpp
-	${SHARED_DIR}/portal2/trigger_catapult_shared.cpp
-	${SHARED_DIR}/portal2/weapon_item_base_shared.cpp
-	${SHARED_DIR}/portal2/weapon_promo_items_shared.cpp
-	
-	portal2/c_prop_rockettripwire.cpp
-	portal2/radialmenu.cpp
-	portal2/radialmenu_taunt.cpp
-	portal2/polygonbutton.cpp
-	portal2/c_level_placard_display.cpp
-	portal2/c_mp_lobby_screen.cpp
-	portal2/c_community_coop.cpp
-	portal2/c_fizzler_effects.cpp
-	portal2/c_prop_tractorbeam.cpp
-	portal2/c_hitbox_damaged_entity.cpp
-	portal2/c_portal_beam_helper.cpp
-	portal2/c_portal_mp_stats.cpp
-	portal2/c_info_portal_score.cpp
-	
-	${SHARED_DIR}/portal2/damage_database.cpp
-	${SHARED_DIR}/portal2/hitbox_damaged_entity_shared.cpp
-	${SHARED_DIR}/portal2/material_index_data_ops_proxy.cpp
 )
 
 set(CLIENT_PORTAL2_PAINT_SRC
@@ -303,10 +261,77 @@ set(CLIENT_PORTAL2_GAMEUI_SRC
 	${ENGINE_SRC_DIR}/common/language.cpp
 )
 
-add_library(client_portal2 SHARED
+set(CLIENT_PORTAL2_SRC
 	${CLIENT_ECON_BASE_SRC}
 	${CLIENT_PORTAL2_BASE_SRC}
-	${CLIENT_PORTAL2_SRC}
+
+	${SHARED_DIR}/predicted_viewmodel.cpp
+	${SHARED_DIR}/cam_thirdperson.cpp
+	${SHARED_DIR}/portal/portal_weapon_parse.cpp
+	${SHARED_DIR}/portal/portal_gamerules.cpp
+	${SHARED_DIR}/portal/portal_mp_gamerules.cpp
+	
+	portal2/c_baseprojectedentity.cpp
+	portal2/c_baseprojector.cpp
+	portal2/c_projected_entity_ambient_sound_proxy.cpp
+	portal2/c_prop_weightedcube.cpp
+	portal2/c_indicator_panel.cpp
+	portal2/c_info_placement_helper.cpp
+	portal2/c_item_photo.cpp
+	portal2/c_npc_hover_turret.cpp
+	portal2/c_npc_personality_core.cpp
+	portal2/c_pointsurvey.cpp
+	portal2/c_portal_playerlocaldata.cpp
+	portal2/c_portal2_lesson.cpp
+	portal2/c_projectedwallentity.cpp
+	portal2/c_prop_floor_button.cpp
+	portal2/c_prop_linked_portal_door.cpp
+	portal2/c_trigger_catapult.cpp
+	portal2/c_trigger_tractorbeam.cpp
+	portal2/hud_coop_ping_indicator.cpp
+	portal2/hud_indicator.cpp
+	portal2/hud_multiplayerbasicinfo.cpp
+	portal2/hud_taunt_earned.cpp
+	portal2/hud_viewfinder.cpp
+	portal2/hud_vs_score_panel.cpp
+	portal2/hud_challenge_stats_panel.cpp
+	portal2/hud_puzzlemaker_map_out_of_date.cpp
+	portal2/hud_puzzlemaker_saving.cpp
+	portal2/c_portal_race_checkpoint.cpp
+	portal2/c_portal_pointpush.cpp
+	portal2/c_env_portal_laser.cpp
+	portal2/c_perfmonitor.cpp
+	portal2/radialbutton.cpp
+	portal2/c_fizzler_multiorigin_sound_player.cpp
+	
+	${SHARED_DIR}/portal/baseprojectedentity_shared.cpp
+	${SHARED_DIR}/portal/projectedwallentity_shared.cpp
+	${SHARED_DIR}/portal/trigger_tractorbeam_shared.cpp
+	${SHARED_DIR}/portal2/portal_grabcontroller_shared.cpp
+	${SHARED_DIR}/portal2/player_pickup.cpp
+	${SHARED_DIR}/portal2/portal_pointpush_shared.cpp
+	${SHARED_DIR}/portal2/trigger_catapult_shared.cpp
+	${SHARED_DIR}/portal2/weapon_item_base_shared.cpp
+	${SHARED_DIR}/portal2/weapon_promo_items_shared.cpp
+	
+	portal2/c_prop_rockettripwire.cpp
+	portal2/radialmenu.cpp
+	portal2/radialmenu_taunt.cpp
+	portal2/polygonbutton.cpp
+	portal2/c_level_placard_display.cpp
+	portal2/c_mp_lobby_screen.cpp
+	portal2/c_community_coop.cpp
+	portal2/c_fizzler_effects.cpp
+	portal2/c_prop_tractorbeam.cpp
+	portal2/c_hitbox_damaged_entity.cpp
+	portal2/c_portal_beam_helper.cpp
+	portal2/c_portal_mp_stats.cpp
+	portal2/c_info_portal_score.cpp
+	
+	${SHARED_DIR}/portal2/damage_database.cpp
+	${SHARED_DIR}/portal2/hitbox_damaged_entity_shared.cpp
+	${SHARED_DIR}/portal2/material_index_data_ops_proxy.cpp
+	
 	${CLIENT_PORTAL2_PAINT_SRC}
 	${CLIENT_PORTAL2_LEADERBOARD_SRC}
 	${CLIENT_PORTAL2_WORKSHOP_SRC}
@@ -315,31 +340,10 @@ add_library(client_portal2 SHARED
 	${CLIENT_PORTAL2_GAMEUI_SRC}
 )
 
-target_compile_definitions(client_portal2 PUBLIC
-	${CLIENT_PORTAL_BASE_DEFINES}
-	${CLIENT_ECON_BASE_DEFINES}
-	PORTAL2
-	PORTAL2_PUZZLEMAKER
-	GAMEUI_EMBEDDED
-	GAMEUI_EXPORTS
-)
+add_library(client_portal2 SHARED ${CLIENT_PORTAL2_SRC})
 
-target_include_directories(client_portal2 PUBLIC
-	${CLIENT_PORTAL_BASE_INCLUDES}
-	${CLIENT_ECON_BASE_INCLUDES}
-	${SHARED_DIR}/episodic
-	${SHARED_DIR}/portal2
-	${ENGINE_INCLUDE_DIR}/meshutils
-	portal2
-	portal2/gameui
-)
-
-target_link_libraries(client_portal2
-	${CLIENT_ECON_BASE_LIBRARIES}
-	blobulator
-	puzzlemaker_lib
-	meshutils
-	vpklib
-)
+target_compile_definitions(client_portal2 PUBLIC ${CLIENT_PORTAL2_DEFINES})
+target_include_directories(client_portal2 PUBLIC ${CLIENT_PORTAL2_INCLUDES})
+target_link_libraries(client_portal2 ${CLIENT_PORTAL2_LIBRARIES})
 
 set_client_name(client_portal2)
