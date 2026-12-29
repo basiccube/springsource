@@ -95,7 +95,7 @@ Color MapPowerToColor( int paintPowerType )
 	case SPEED_POWER:
 		return speed_paint_color.GetColor();
 	case REFLECT_POWER:
-		return reflect_paint_color.GetColor();// FIXME: Bring this back for DLC2 reflect_paint_color.GetColor();
+		return reflect_paint_color.GetColor();
 	case STICK_POWER:
 		return stick_paint_color.GetColor();
 	case PORTAL_POWER:

@@ -191,17 +191,17 @@ ConVar sv_speed_paint_on_bounce_deceleration_delay("sv_speed_paint_on_bounce_dec
 ConVar sv_speed_paint_straf_accel_scale("sv_speed_paint_straf_accel_scale", "0.7f", FCVAR_REPLICATED | FCVAR_DEVELOPMENTONLY, "Scale applied to acceleration when the player is strafing on speed paint.");
 
 //stick convars
-//ConVar stick_surface_transition_delay("stick_surface_transition_delay", ".5f", FCVAR_REPLICATED | FCVAR_CHEAT, "How long to wait after transitioning to a new stick surface before the player can transition again.");
-#define player_can_unstick_by_pushing 1//ConVar player_can_unstick_by_pushing("player_can_unstick_by_pushing", "1", FCVAR_REPLICATED | FCVAR_DEVELOPMENTONLY, "Allow/disallow players to walk off a sticky surface into the air with WASD.");
+ConVar stick_surface_transition_delay("stick_surface_transition_delay", ".5f", FCVAR_REPLICATED | FCVAR_CHEAT, "How long to wait after transitioning to a new stick surface before the player can transition again.");
+ConVar player_can_unstick_by_pushing("player_can_unstick_by_pushing", "1", FCVAR_REPLICATED | FCVAR_DEVELOPMENTONLY, "Allow/disallow players to walk off a sticky surface into the air with WASD.");
 
 //stick camera
-#define stick_cam_correct_pitch							1		//ConVar stick_cam_correct_pitch("stick_cam_correct_pitch", "1", FCVAR_REPLICATED);
-#define sv_stick_input_cancel_threshold					1.f		//ConVar sv_stick_input_cancel_threshold("sv_stick_input_cancel_threshold", "1.f", FCVAR_REPLICATED | FCVAR_CHEAT, "Threshold of mouse_y input to cancel correct pitch" );
-#define stick_cam_pitch_rate							0.2f	//ConVar stick_cam_pitch_rate("stick_cam_pitch_rate", "0.2f", FCVAR_REPLICATED | FCVAR_CHEAT );
-#define stick_cam_roll_rate								0.125f	//ConVar stick_cam_roll_rate("stick_cam_roll_rate", "0.125f", FCVAR_REPLICATED | FCVAR_CHEAT );
-#define stick_cam_over_the_top_threshold				0.75f	//ConVar stick_cam_over_the_top_threshold("stick_cam_over_the_top_threshold", "0.75", FCVAR_REPLICATED, "How far up/down the player must look to trigger pitch instead of roll correction" );	// Life won't meet you half way
-#define stick_cam_pitch_vs_roll_good_angle_threshold	0.95f	//ConVar stick_cam_pitch_vs_roll_good_angle_threshold("stick_cam_pitch_vs_roll_good_angle_threshold", "0.95f", FCVAR_REPLICATED, "When not overpitched in the target orientation, how close to straight up/down we have to be looking to trigger the pitch transition" );
-#define stick_cam_min_rotation_rate						10.f	//ConVar stick_cam_min_rotation_rate("stick_cam_min_rotation_rate", "10.f", FCVAR_REPLICATED, "The rotation rate with which to rotate the player's up vector" );
+ConVar stick_cam_correct_pitch("stick_cam_correct_pitch", "1", FCVAR_REPLICATED);
+ConVar sv_stick_input_cancel_threshold("sv_stick_input_cancel_threshold", "1.f", FCVAR_REPLICATED | FCVAR_CHEAT, "Threshold of mouse_y input to cancel correct pitch" );
+ConVar stick_cam_pitch_rate("stick_cam_pitch_rate", "0.2f", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar stick_cam_roll_rate("stick_cam_roll_rate", "0.125f", FCVAR_REPLICATED | FCVAR_CHEAT );
+ConVar stick_cam_over_the_top_threshold("stick_cam_over_the_top_threshold", "0.75f", FCVAR_REPLICATED, "How far up/down the player must look to trigger pitch instead of roll correction" );	// Life won't meet you half way
+ConVar stick_cam_pitch_vs_roll_good_angle_threshold("stick_cam_pitch_vs_roll_good_angle_threshold", "0.95f", FCVAR_REPLICATED, "When not overpitched in the target orientation, how close to straight up/down we have to be looking to trigger the pitch transition" );
+ConVar stick_cam_min_rotation_rate("stick_cam_min_rotation_rate", "10.f", FCVAR_REPLICATED, "The rotation rate with which to rotate the player's up vector" );
 
 ConVar sv_contact_region_thickness( "sv_contact_region_thickness", "0.2f", FCVAR_REPLICATED | FCVAR_CHEAT, "The thickness of a contact region (how much the box expands)." );
 ConVar sv_clip_contacts_to_portals( "sv_clip_contacts_to_portals", "0", FCVAR_REPLICATED | FCVAR_CHEAT, "Enable/Disable clipping contact regions to portal planes." );
@@ -2870,8 +2870,7 @@ InAirState CPortal_Player::GetInAirState() const
 	return m_PortalLocal.m_InAirState;
 }
 
-// Extracted and noinlined to give us a standalone callsite to protect
-CEG_NOINLINE void UpdatePaintZ( Vector &velocity, float inGravity )
+void UpdatePaintZ( Vector &velocity, float inGravity )
 {
 	// Find the height the player will go at the current velocity
 	// 0 = v0 + g * t
@@ -3085,6 +3084,7 @@ PaintPowerState CPortal_Player::ActivateStickPower( PaintPowerInfo_t& info )
 	if (m_PortalLocal.m_StickNormal != info.m_SurfaceNormal)
 	{
 		DevMsg("Setting stick normal\n");
+
 		m_PortalLocal.m_OldStickNormal = m_PortalLocal.m_StickNormal;
 		m_PortalLocal.m_StickNormal = info.m_SurfaceNormal;
 
@@ -3100,26 +3100,40 @@ PaintPowerState CPortal_Player::UseStickPower( PaintPowerInfo_t& info )
 	//DevMsg("In stick paint!!\n");
 
 	if (m_PortalLocal.m_Up != m_PortalLocal.m_StickNormal)
+	{
 		m_PortalLocal.m_Up = VectorLerp(m_PortalLocal.m_Up, m_PortalLocal.m_StickNormal, 0.1);
+
+		bool inDuck = (GetFlags() & FL_DUCKING);
+		Vector viewVec = inDuck ? VEC_DUCK_VIEW : VEC_VIEW;
+
+		Vector vec;
+		VectorMultiply(m_PortalLocal.m_StickNormal, viewVec.Length(), vec);
+
+		SetViewOffset(vec);
+	}
 
 	return ACTIVE_PAINT_POWER;
 }
 
+ConVar stick_no_normal_reset("stick_no_normal_reset", "0", FCVAR_REPLICATED);
 
 PaintPowerState CPortal_Player::DeactivateStickPower( PaintPowerInfo_t& info )
 {
 	DevMsg("Leaving stick paint!!\n");
 
 	const Vector DEFAULT_SURFACE_NORMAL = Vector(0.0f, 0.0f, 1.0f);
-	if (m_PortalLocal.m_StickNormal != DEFAULT_SURFACE_NORMAL)
+	if (m_PortalLocal.m_StickNormal != DEFAULT_SURFACE_NORMAL && !stick_no_normal_reset.GetBool())
 	{
 		DevMsg("Resetting stick normal\n");
 		m_PortalLocal.m_StickNormal = DEFAULT_SURFACE_NORMAL;
 
-		m_PortalLocal.m_Up = DEFAULT_SURFACE_NORMAL;
+		// Reset the view offset
+		SetViewOffset((GetFlags() & FL_DUCKING) ? VEC_DUCK_VIEW : VEC_VIEW);
+
 		RecomputeBoundsForOrientation();
 	}
 
+	m_PortalLocal.m_Up = m_PortalLocal.m_StickNormal;
 	return INACTIVE_PAINT_POWER;
 }
 
@@ -3475,7 +3489,7 @@ void CPortal_Player::DecayQuaternionPunch()
 	QuaternionAxisAngle( qOut, vAxis, flAngle );
 
 	// Decay the angle
-	flAngle *= ExponentialDecay( stick_cam_pitch_rate, gpGlobals->frametime );
+	flAngle *= ExponentialDecay( stick_cam_pitch_rate.GetFloat(), gpGlobals->frametime);
 	// Snap to 0 if small enough
 	flAngle = fabs(flAngle) < 0.15f ? 0.f : flAngle;
 
@@ -3522,7 +3536,7 @@ void CPortal_Player::SnapCamera( StickCameraState nCameraState, bool bOverPitche
 		// Portalling: Floor->Floor and Ceiling->Ceiling
 		// Over pitched and looking within a threshold where we want to pitch rather than roll.
 		if( bOverPitched && 
-			fabs(flForwardDotLocalUp) > stick_cam_over_the_top_threshold &&
+			fabs(flForwardDotLocalUp) > stick_cam_over_the_top_threshold.GetFloat() &&
 			AlmostEqual( fabs(flUpDotAbsUp), 1.f ) )
 		{
 			correctionMethod = QUATERNION_CORRECT;
@@ -3538,8 +3552,8 @@ void CPortal_Player::SnapCamera( StickCameraState nCameraState, bool bOverPitche
 		// they're not overpitched but are still within a threshold where we want to slightly roll them (which will appear
 		// to be a yaw relative to their perspective) rather than actuall roll.
 		else if( ( bOverPitched &&
-			fabs(flForwardDotLocalUp) > stick_cam_over_the_top_threshold ) ||
-			( fabs(flForwardDotLocalUp) > stick_cam_pitch_vs_roll_good_angle_threshold ) )
+			fabs(flForwardDotLocalUp) > stick_cam_over_the_top_threshold.GetFloat() ) ||
+			( fabs(flForwardDotLocalUp) > stick_cam_pitch_vs_roll_good_angle_threshold.GetFloat() ) )
 		{
 			correctionMethod = QUATERNION_CORRECT;
 			bRollCorrect = true;
@@ -3705,7 +3719,7 @@ void CPortal_Player::RotateUpVector( Vector& vForward, Vector& vUp )
 
 	const Vector vForwardInRotationPlane = vForward - ( m_PortalLocal.m_vStickRotationAxis * DotProduct(vForward,m_PortalLocal.m_vStickRotationAxis) );
 	const Vector vPreRotationRight = CrossProduct( vForwardInRotationPlane, vUp );
-	const float vRotationRate = stick_cam_roll_rate;
+	const float vRotationRate = stick_cam_roll_rate.GetFloat();
 
 	if( m_PortalLocal.m_bDoneStickInterp == false )
 	{
@@ -3729,9 +3743,9 @@ void CPortal_Player::RotateUpVector( Vector& vForward, Vector& vUp )
 
 			// Have constant rotation once the rotation rate becomes very small
 			if( gpGlobals->frametime != 0.f &&
-				( flRotationAmt / gpGlobals->frametime < stick_cam_min_rotation_rate ) )
+				( flRotationAmt / gpGlobals->frametime < stick_cam_min_rotation_rate.GetFloat() ) )
 			{
-				flRotationAmt = stick_cam_min_rotation_rate * gpGlobals->frametime;
+				flRotationAmt = stick_cam_min_rotation_rate.GetFloat() * gpGlobals->frametime;
 			}
 
 			// Slow down rotation if forward vector and up vector get very close to each other
@@ -3779,12 +3793,12 @@ void CPortal_Player::RotateUpVector( Vector& vForward, Vector& vUp )
 
 
 	// Should we bother trying to correct pitch?
-	if ( stick_cam_correct_pitch && m_PortalLocal.m_bDoneCorrectPitch == false )
+	if ( stick_cam_correct_pitch.GetBool() && m_PortalLocal.m_bDoneCorrectPitch == false)
 	{
 		// Check if we want to not correct the player's pitch because we think they're trying to correct it themselves
 		const CUserCmd *cmd = m_pCurrentCommand;
 		// If they're mousing around, don't correct pitch
-		if( cmd && abs( cmd->mousedy ) > sv_stick_input_cancel_threshold && GetReorientationProgress() > 0.9f )
+		if( cmd && abs( cmd->mousedy ) > sv_stick_input_cancel_threshold.GetFloat() && GetReorientationProgress() > 0.9f)
 		{
 			m_PortalLocal.m_bDoneCorrectPitch = true;
 			return;

@@ -4675,10 +4675,6 @@ void CPortalGameMovement::SetDuckedEyeOffset( float duckFraction )
 	Vector vDuckHullMin = GetPlayerMins( true );
 	Vector vStandHullMin = GetPlayerMins( false );
 
-	//float fMore = ( vDuckHullMin.z - vStandHullMin.z );
-
-	//DevMsg( "fMore: %f\n", fMore );
-
 	CPortal_Player *pPortalPlayer = ToPortalPlayer( player );
 	bool bOnGround = ( player->GetGroundEntity() != NULL );
 	bool bDuckedInAir = pPortalPlayer->GetPortalPlayerLocalData().m_bDuckedInAir;
@@ -4755,11 +4751,12 @@ void CPortalGameMovement::SetDuckedEyeOffset( float duckFraction )
 	vecDuckViewOffset = player->GetViewOffset();
 	}*/
 
-	Vector temp = player->GetViewOffset();
-	temp.z = ( ( vecDuckViewOffset.z /*- fMore*/ ) * duckFraction ) +
-		( vecStandViewOffset.z * ( 1 - duckFraction ) );
+	Vector vec = -m_vGravityDirection;
+	vec *= (vecDuckViewOffset.z * duckFraction) + (vecStandViewOffset.z * (1 - duckFraction));
 
-	//DevMsg( "temp.z: %f\n", temp.z );
+	Vector temp = player->GetViewOffset();
+	temp.z = vec.z;
+	//temp.z = (vecDuckViewOffset.z * duckFraction) + (vecStandViewOffset.z * (1 - duckFraction));
 
 	player->SetViewOffset( temp );
 }
@@ -5192,6 +5189,20 @@ void CPortalGameMovement::PlayerMove()
 				player->SetMoveCollide( MOVECOLLIDE_DEFAULT );
 			}
 		}
+	}
+
+	// vivian; Update the view offset if on a stick wall
+	const Vector DEFAULT_SURFACE_NORMAL = Vector(0.0f, 0.0f, 1.0f);
+	CPortal_Player *pPlayer = GetPortalPlayer();
+	if (pPlayer && pPlayer->GetPortalPlayerLocalData().m_StickNormal != DEFAULT_SURFACE_NORMAL)
+	{
+		bool inDuck = (player->GetFlags() & FL_DUCKING);
+		Vector viewVec = inDuck ? VEC_DUCK_VIEW : VEC_VIEW;
+
+		Vector vec;
+		VectorMultiply(pPlayer->GetPortalPlayerLocalData().m_StickNormal, viewVec.Length(), vec);
+
+		player->SetViewOffset(vec);
 	}
 
 	// Handle movement modes.

@@ -5109,3 +5109,19 @@ void _Easy_DiffPrint( CBaseEntity *pEntity, const char *szFormatSTring, ... )
 	va_end( args );
 }
 #endif
+
+#ifdef GAME_DLL
+CON_COMMAND(v_set_viewoffset, "Set player view offset")
+{
+	if (args.ArgC() != 4)
+	{
+		Warning("Usage: v_set_viewoffset <x> <y> <z>\n");
+		return;
+	}
+
+	Vector vec(atoi(args.Arg(1)), atoi(args.Arg(2)), atoi(args.Arg(3)));
+	
+	CBasePlayer *ply = UTIL_GetLocalPlayer();
+	ply->SetViewOffset(vec);
+}
+#endif

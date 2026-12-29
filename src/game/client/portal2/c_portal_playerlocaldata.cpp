@@ -10,7 +10,7 @@
 // memdbgon must be the last include file in a .cpp file!!!
 #include "tier0/memdbgon.h"
 
-#define stick_surface_transition_delay	.5f//extern ConVar stick_surface_transition_delay;
+extern ConVar stick_surface_transition_delay;
 
 BEGIN_RECV_TABLE_NOBASE( C_PortalPlayerLocalData, DT_PortalLocal )
 
@@ -132,7 +132,7 @@ C_PortalPlayerLocalData::C_PortalPlayerLocalData()
 		m_qQuaternionPunch( QAngle( 0, 0, 0 ) ),
 		m_PaintedPowerType( NO_POWER ),
 		m_flAirInputScale( 1.0f ),
-		m_flCurrentStickTime( stick_surface_transition_delay ),
+		m_flCurrentStickTime( stick_surface_transition_delay.GetFloat() ),
 		m_nStickCameraState( STICK_CAMERA_UPRIGHT ),
 		m_InAirState( ON_GROUND ),
 		m_bDoneStickInterp( true ),
