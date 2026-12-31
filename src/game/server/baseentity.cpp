@@ -8670,51 +8670,141 @@ bool CBaseEntity::ShouldLagCompensate() const
 	return m_bLagCompensate;
 }
 
+extern int EntityFactory_AutoComplete(const char *cmdname, CUtlVector< CUtlString > &commands, CUtlRBTree< CUtlString > &symbols, char *substring, int checklen = 0);
 
 //------------------------------------------------------------------------------
-// Purpose: Create an NPC of the given type
+// Purpose: Create an entity of the given type
 //------------------------------------------------------------------------------
-void CC_Ent_Create( const CCommand& args )
+class CEntCreateAutoCompletionFunctor : public ICommandCallback, public ICommandCompletionCallback
 {
-	MDLCACHE_CRITICAL_SECTION();
+public:
+	virtual bool CreateAimed() { return false; }
 
-	bool allowPrecache = CBaseEntity::IsPrecacheAllowed();
-	CBaseEntity::SetAllowPrecache( true );
-
-	// Try to create entity
-	CBaseEntity *entity = dynamic_cast< CBaseEntity * >( CreateEntityByName(args[1]) );
-	if (entity)
+	virtual void CommandCallback(const CCommand &args)
 	{
-		if ( entity->IsPlayer() )
+		MDLCACHE_CRITICAL_SECTION();
+
+		CBasePlayer *pPlayer = UTIL_GetCommandClient();
+		if (!pPlayer)
+			return;
+
+		// Don't allow regular users to create point_servercommand entities for the same reason as blocking ent_fire
+		if (!Q_stricmp(args[1], "point_servercommand"))
 		{
-			AssertMsg( false, "Cannot ent_create players!" );
-			Warning( "Cannot ent_create players!\n" );
-			UTIL_Remove( entity );
-		}
-		else
-		{
-			entity->Precache();
-			DispatchSpawn(entity);
-			// Now attempt to drop into the world
-			CBasePlayer* pPlayer = UTIL_GetCommandClient();
-			trace_t tr;
-			Vector forward;
-			pPlayer->EyeVectors( &forward );
-			UTIL_TraceLine(pPlayer->EyePosition(),
-				pPlayer->EyePosition() + forward * MAX_TRACE_LENGTH,MASK_SOLID, 
-				pPlayer, COLLISION_GROUP_NONE, &tr );
-			if ( tr.fraction != 1.0 )
+			if (engine->IsDedicatedServer())
 			{
-				// Raise the end position a little up off the floor, place the npc and drop him down
-				tr.endpos.z += 12;
-				entity->Teleport( &tr.endpos, NULL, NULL );
-				UTIL_DropToFloor( entity, MASK_SOLID );
+				// We allow people with disabled autokick to do it, because they already have rcon.
+				if (!pPlayer->IsAutoKickDisabled())
+					return;
+			}
+			else if (gpGlobals->maxClients > 1)
+			{
+				// On listen servers with more than 1 player, only allow the host to create point_servercommand.
+				CBasePlayer *pHostPlayer = UTIL_GetListenServerHost();
+				if (pPlayer != pHostPlayer)
+					return;
 			}
 		}
+
+		bool allowPrecache = CBaseEntity::IsPrecacheAllowed();
+		CBaseEntity::SetAllowPrecache(true);
+
+		// Try to create entity
+		CBaseEntity *entity = dynamic_cast<CBaseEntity *>(CreateEntityByName(args[1]));
+		if (entity)
+		{
+			if (entity->IsPlayer())
+			{
+				Warning("Cannot ent_create players!\n");
+				UTIL_Remove(entity);
+			}
+			else
+			{
+				// Pass in any additional parameters.
+				for (int i = 2; i + 1 < args.ArgC(); i += 2)
+				{
+					const char *pKeyName = args[i];
+					const char *pValue = args[i + 1];
+					entity->KeyValue(pKeyName, pValue);
+				}
+
+				DispatchSpawn(entity);
+
+				// Now attempt to drop into the world
+				trace_t tr;
+				Vector forward;
+				pPlayer->EyeVectors(&forward);
+
+				// Pass through the player's vehicle
+				CTraceFilterSkipTwoEntities filter(pPlayer, pPlayer->GetVehicleEntity(), COLLISION_GROUP_NONE);
+				UTIL_TraceLine(pPlayer->EyePosition(),
+							   pPlayer->EyePosition() + forward * MAX_TRACE_LENGTH, MASK_SOLID,
+							   &filter, &tr);
+
+				if (tr.fraction != 1.0)
+				{
+					// Raise the end position a little up off the floor, place the npc and drop him down
+					tr.endpos.z += 12;
+
+					if (CreateAimed())
+					{
+						QAngle angles;
+						VectorAngles(forward, angles);
+						angles.x = 0;
+						angles.z = 0;
+
+						entity->Teleport(&tr.endpos, &angles, NULL);
+					}
+					else
+						entity->Teleport(&tr.endpos, NULL, NULL);
+
+					UTIL_DropToFloor(entity, MASK_SOLID);
+				}
+
+				entity->Activate();
+			}
+		}
+
+		CBaseEntity::SetAllowPrecache(allowPrecache);
 	}
-	CBaseEntity::SetAllowPrecache( allowPrecache );
-}
-static ConCommand ent_create("ent_create", CC_Ent_Create, "Creates an entity of the given type where the player is looking.", FCVAR_GAMEDLL | FCVAR_CHEAT);
+
+	virtual int CommandCompletionCallback(const char *partial, CUtlVector< CUtlString > &commands)
+	{
+		if (!g_pGameRules)
+			return 0;
+
+		const char *cmdname = CreateAimed() ? "ent_create_aimed" : "ent_create";
+
+		char *substring = (char *)partial;
+		if (Q_strstr(partial, cmdname))
+			substring = (char *)partial + strlen(cmdname) + 1;
+
+		int checklen = Q_strlen(substring);
+
+		CUtlRBTree< CUtlString > symbols(0, 0, UtlStringLessFunc);
+		return EntityFactory_AutoComplete(cmdname, commands, symbols, substring, checklen);
+	}
+};
+
+static CEntCreateAutoCompletionFunctor g_EntCreateAutoComplete;
+static ConCommand ent_create("ent_create",
+							 &g_EntCreateAutoComplete,
+							 "Creates an entity of the given type where the player is looking. Additional parameters can be passed in in the form: ent_create <entity name> <param 1 name> <param 1> <param 2 name> <param 2>...<param N name> <param N>",
+							 FCVAR_GAMEDLL | FCVAR_CHEAT,
+							 &g_EntCreateAutoComplete);
+
+class CEntCreateAimedAutoCompletionFunctor : public CEntCreateAutoCompletionFunctor
+{
+public:
+	virtual bool CreateAimed() { return true; }
+};
+
+static CEntCreateAimedAutoCompletionFunctor g_EntCreateAimedAutoComplete;
+static ConCommand ent_create_aimed("ent_create_aimed",
+								   &g_EntCreateAimedAutoComplete,
+								   "Creates an entity of the given type where the player is looking. Additional parameters can be passed in in the form: ent_create_aimed <entity name> <param 1 name> <param 1> <param 2 name> <param 2>...<param N name> <param N>",
+								   FCVAR_CHEAT,
+								   &g_EntCreateAimedAutoComplete);
 
 //------------------------------------------------------------------------------
 // Purpose: Teleport a specified entity to where the player is looking
