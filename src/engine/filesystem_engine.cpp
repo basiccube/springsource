@@ -56,6 +56,34 @@ CON_COMMAND( path, "Show the engine filesystem path." )
 	}
 }
 
+CON_COMMAND(where, "Find a file")
+{
+	if (args.ArgC() != 2)
+	{
+		Msg("where <filename>\n");
+		return;
+	}
+
+	if (g_pFileSystem)
+	{
+		const char *fname = args[1];
+
+		CUtlVector<CUtlString> files;
+		CUtlVector<CUtlString> shownFiles;
+		g_pFileSystem->FindFileAbsoluteList(files, fname, "");
+
+		for (int i = 0; i < files.Count(); i++)
+		{
+			CUtlString &s = files[i];
+			if (shownFiles.Find(s) == -1)
+			{
+				Msg("%s\n", s.Get());
+				shownFiles.AddToTail(s);
+			}
+		}
+	}
+}
+
 CON_COMMAND( fs_printopenfiles, "Show all files currently opened by the engine." )
 {
 	if( g_pFileSystem )

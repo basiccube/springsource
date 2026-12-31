@@ -261,6 +261,23 @@ bool V_CheckDoubleSlashes( const char *pStr )
 	return false;
 }
 
+const char *GetModDirectory()
+{
+	static char modDir[MAX_PATH];
+	if ( Q_strlen( modDir ) == 0 )
+	{
+		const char *gamedir = CommandLine()->ParmValue("-game", CommandLine()->ParmValue( "-defaultgamedir", "hl2" ) );
+		Q_strncpy( modDir, gamedir, sizeof(modDir) );
+		if ( strchr( modDir, '/' ) || strchr( modDir, '\\' ) )
+		{
+			Q_StripLastDir( modDir, sizeof(modDir) );
+			int dirlen = Q_strlen( modDir );
+			Q_strncpy( modDir, gamedir + dirlen, sizeof(modDir) - dirlen );
+		}
+	}
+
+	return modDir;
+}
 
 // This can be used to easily fix a filename on the stack.
 #define CHECK_DOUBLE_SLASHES( x ) Assert( V_CheckDoubleSlashes(x) == false );
@@ -2709,7 +2726,7 @@ void CBaseFileSystem::AddSearchPath( const char *pPath, const char *pathID, Sear
 	// The PC has no concept of update/dlc discovery, it explicitly adds them now
 	// This layout matches the Xbox's search path layout, when the Xbox does late bind the DLC
 	// any platform, game, or mod search paths get subverted in order to prepend the DLC path
-	const char *pGameName = "portal2";
+	const char *pGameName = GetModDirectory();
 
 	if ( V_stristr( pPath, pGameName ) &&
 		( !Q_stricmp( pathID, "GAME" ) || !Q_stricmp( pathID, "MOD" ) || !Q_stricmp( pathID, "PLATFORM" ) ) )
@@ -3896,7 +3913,7 @@ void CBaseFileSystem::HandleOpenFromPackFile( CPackFile *pPackFile, CFileOpenInf
 		openInfo.HandleFileCRCTracking( openInfo.m_pFileName );
 }
 
-void CBaseFileSystem::HandleOpenRegularFile( CFileOpenInfo &openInfo, bool bIsAbsolutePath )
+bool CBaseFileSystem::HandleOpenRegularFile( CFileOpenInfo &openInfo, bool bIsAbsolutePath )
 {
 	// Setup the parameters for the call (like to tell Steam to force the file to come out of the Steam caches or not).
 	CFileLoadInfo fileLoadInfo;
@@ -3944,7 +3961,11 @@ void CBaseFileSystem::HandleOpenRegularFile( CFileOpenInfo &openInfo, bool bIsAb
 		openInfo.m_bSteamCacheOnly = fileLoadInfo.m_bSteamCacheOnly;
 		if ( !bIsAbsolutePath )
 			openInfo.HandleFileCRCTracking( openInfo.m_pFileName );
+
+		return true;
 	}
+
+	return false;
 }
 
 

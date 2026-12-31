@@ -756,6 +756,8 @@ public:
 		void SetPackFile(CPackFile *pPackFile) { m_pPackFile = pPackFile; }
 		CPackFile *GetPackFile() const { return m_pPackFile; }
 
+		const char *GetDebugPath() const;
+
 		int					m_storeId;
 
 		// Used to track if its search 
@@ -1066,7 +1068,7 @@ protected:
 
 	bool						HandleOpenFromZipFile( CFileOpenInfo &openInfo );
 	void		 				HandleOpenFromPackFile( CPackFile *pPackFile, CFileOpenInfo &openInfo );
-	void						HandleOpenRegularFile( CFileOpenInfo &openInfo, bool bIsAbsolutePath );
+	bool						HandleOpenRegularFile( CFileOpenInfo &openInfo, bool bIsAbsolutePath );
 
 	FileHandle_t				FindFile( const CSearchPath *path, const char *pFileName, const char *pOptions, unsigned flags, char **ppszResolvedFilename = NULL, bool bTrackCRCs=false );
 	int							FastFindFile( const CSearchPath *path, const char *pFileName );
@@ -1129,6 +1131,7 @@ protected:
 		FileNameHandle_t m_hFixedName;
 	};
 	static CUtlVector< FileNameHandle_t > m_ExcludeFilePaths;
+
 #ifdef SUPPORT_VPK
 	CUtlVector< CPackedStore *> m_VPKFiles;
 	CUtlDict<int,int> m_VPKDirectories;
@@ -1189,6 +1192,10 @@ inline const CUtlSymbol& CBaseFileSystem::CSearchPath::GetPath() const
 	return m_Path;
 }
 
+inline const char *CBaseFileSystem::CSearchPath::GetDebugPath() const
+{
+	return m_pDebugPath;
+}
 
 inline bool CBaseFileSystem::FilterByPathID( const CSearchPath *pSearchPath, const CUtlSymbol &pathID )
 {

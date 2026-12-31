@@ -887,7 +887,6 @@ public:
 	virtual bool			AddXLSPUpdateSearchPath( const void *pData, int nSize ) = 0;
 	
 	virtual IIoStats		*GetIoStats() = 0;
-
 };
 
 //-----------------------------------------------------------------------------
